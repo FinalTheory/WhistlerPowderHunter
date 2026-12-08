@@ -3,6 +3,7 @@ from datetime import datetime
 
 from context.constant import INIT_PROMPT_PATH, PRODUCT_META, TASK_PROMPT_PATH, TIME_ZONE
 from context.inventory import DataInventory
+from context.util import log
 from context.whistler import (
     fetch_lift_history,
     fetch_rwdi_forecast,
@@ -16,7 +17,6 @@ def build_task_prompt(model_data: DataInventory) -> str:
             prompt_file.read()
             .replace("{{PRODUCT_META}}", str(PRODUCT_META))
             .replace("{{MODEL_DATA}}", json.dumps(model_data))
-            .replace("{{SENSOR_DATA}}", str(fetch_sensor_data()))
         )
 
 
@@ -41,4 +41,13 @@ Here are forecast images from Avalanche Canada.
 
 
 def build_router_prompt() -> str:
-    return INIT_PROMPT_PATH.open("r", encoding="utf-8").read().replace("{{LIFT_HISTORY}}", str(fetch_lift_history()))
+    history = fetch_lift_history()
+    sensors = fetch_sensor_data()
+    snow_dates = [day["day"] for day in history if day["snow_report"] != "Unavailable"]
+    counts = {station: len(readings) for station, readings in sensors.items()}
+    log(f"Observations: snow dates={snow_dates}, station samples={counts}")
+    return (
+        INIT_PROMPT_PATH.read_text(encoding="utf-8")
+        .replace("{{LIFT_HISTORY}}", str(history))
+        .replace("{{SENSOR_DATA}}", str(sensors))
+    )

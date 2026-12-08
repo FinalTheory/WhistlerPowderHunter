@@ -55,8 +55,8 @@ THERMAL_PHASE_TASK
 Thermal structure and precipitation phase assessment including freezing level trends, snowline elevation, and risk of rain on snow or temperature driven quality degradation.
 
 WIND_OPERATION_TASK
-Short term wind field and operational impact assessment focusing on alpine lift exposure, wind strength trends, and potential operational disruptions. Note that Whistler alpine normally close if wind speed > 75km/h.
-Select WIND_OPERATION_TASK only when wind is a credible decision-relevant constraint on alpine lift operations within roughly the next 2 days, especially when a short-term weather system is present or approaching.
+Short term wind field and operational impact assessment focusing on alpine lift exposure, wind strength trends, and potential operational disruptions.
+Select WIND_OPERATION_TASK when wind or storm-related control delays could materially affect lift operations within the next two days, including heavy snow near opening even if winds are easing.
 
 DECISION_TASK
 Cross-task tactical decision synthesis for tomorrow/day-after-tomorrow go-no-go guidance, based on already selected weather tasks.
@@ -86,7 +86,14 @@ ALPINE LIFTS OPEN HISTORY
 - Therefore, when reasoning about carry-over powder or day-level alpine access, use `opened_today` first, then interpret `last_opened` / `last_closed` accordingly.
 - If a lift appears to have operated on that day but only for a very short window (less than 1 hour), treat that as effectively not meaningfully open for carry-over powder / alpine-access reasoning.
 
+Today is a snapshot as of the reference hour. Unavailable snowfall means the daily record is missing or pending. Never infer zero from it. A closed lift record alone does not establish why it was closed or whether it will stay closed all day.
+
 {{LIFT_HISTORY}}
+
+WHISTLER STATIONS
+Hourly observations, newest first in Whistler time. Compare sustained and peak winds at exposed stations with lift operations. Around 75 km/h at lift exposure is a local risk indicator with exceptions. Do not apply it directly to 700 mb flow or a single gust.
+
+{{SENSOR_DATA}}
 
 OUTPUT FORMAT
 

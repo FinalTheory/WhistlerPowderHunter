@@ -16,7 +16,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Download Pivotal Weather model imagery in parallel (beta API)")
     parser.add_argument("--out", type=Path, default=BASE_DIR, help="Output directory for downloaded images")
     parser.add_argument("--workers", type=int, default=12, help="Thread pool size")
-    parser.add_argument("--debug", action="store_true", help="Run once and exit instead of looping every 24h")
+    parser.add_argument("--debug", action="store_true", help="Run once and exit without scheduled retries")
     parser.add_argument("--no-gpt", action="store_true", help="Do not call chatgpt.")
     parser.add_argument("--wait", action="store_true", help="Do not run immediately on startup; wait until the next scheduled run time.")
     parser.add_argument("--run-again", action="store_true", help="Decide if trigger the afternoon run.")
@@ -39,11 +39,18 @@ def main() -> None:
         do_sleep(args.run_again)
 
     while True:
-        run_again = False
-        try:
-            run_again = run_analysis(args)
-        except Exception:
-            log(traceback.format_exc())
+        for delay in (0, 300, 900):
+            if delay:
+                log(f"Retrying failed forecast in {delay}s")
+                time.sleep(delay)
+            try:
+                run_again = run_analysis(args)
+                break
+            except Exception:
+                log(traceback.format_exc())
+        else:
+            log("Forecast failed after three attempts. Keeping the last published report.")
+            run_again = True  # Preserve the afternoon fallback after a failed morning.
         do_sleep(run_again)
 
 

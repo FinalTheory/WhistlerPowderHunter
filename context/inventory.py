@@ -1,12 +1,11 @@
 import json
-from datetime import datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import Dict, List, Optional
 
 from bs4 import BeautifulSoup
 
-from context.constant import FRAME_TS_RE, VIEWER_TEMPLATE
+from context.constant import VIEWER_TEMPLATE
 from context.model import MODEL_GROUPS, MODELS, ModelConfig
 from context.util import hours_between
 
@@ -14,50 +13,27 @@ from context.util import hours_between
 DataInventory = dict[str, dict[str, dict[str, list[str]]]]
 
 
-def latest_run_dir(data_root: Path, model_name: str, product_dir: str) -> Optional[Path]:
-    model_dir = data_root / model_name
-    if not model_dir.exists():
-        return None
-
-    def run_has_images(run_dir: Path) -> bool:
-        for product_subdir in (p for p in run_dir.iterdir() if p.is_dir() and p.name == product_dir):
-            for file in product_subdir.iterdir():
-                if file.is_file() and file.suffix.lower() in {".png", ".jpg", ".jpeg"}:
-                    return True
-        return False
-
-    for run_dir in sorted((p for p in model_dir.iterdir() if p.is_dir()), reverse=True):
-        if run_has_images(run_dir):
-            return run_dir
-    return None
-
-
-def frames_in_run(run_dir: Path, data_root: Path, product_dir: str) -> List[Dict[str, object]]:
-    frames: List[Dict[str, object]] = []
-    for product_subdir in sorted(p for p in run_dir.iterdir() if p.is_dir() and p.name == product_dir):
-        for file in sorted(product_subdir.iterdir()):
-            if not file.is_file():
-                continue
-            match = FRAME_TS_RE.search(file.stem)
-            if not match:
-                continue
-            timestamp = match.group(1)
-            frames.append({"timestamp": timestamp, "url": str(Path("data") / file.relative_to(data_root))})
-    frames.sort(key=lambda f: f["timestamp"])
-    return frames
+def current_images(model: ModelConfig, data_root: Path) -> List[Path]:
+    # Exclude stale runs and any file outside the manifest selected for this forecast.
+    plan = model.get_cached_plan()
+    if not plan:
+        return []
+    paths = [model.dest_path(data_root, run, stamp) for stamp, _, run in plan.tasks]
+    return [path for path in paths if path.is_file()]
 
 
 def build_model_payload(model: ModelConfig, data_root: Path) -> Optional[Dict[str, object]]:
-    run_dir = latest_run_dir(data_root, model.name, model.product_dir)
-    if not run_dir:
+    images = current_images(model, data_root)
+    if not images:
         return None
-    frames = frames_in_run(run_dir, data_root, model.product_dir)
-    if not frames:
-        return None
+    frames = [
+        {"timestamp": path.stem, "url": "data/" + path.relative_to(data_root).as_posix()}
+        for path in images
+    ]
     return {
         "id": model.id,
         "name": model.name,
-        "run": run_dir.name,
+        "run": model.get_cached_plan().run_hour,
         "frames": frames,
         "min_timestamp": min(f["timestamp"] for f in frames),
         "max_timestamp": max(f["timestamp"] for f in frames),
@@ -95,17 +71,12 @@ def build_groups_payload(data_root: Path) -> List[Dict[str, object]]:
 def build_data_inventory(data_root: Path) -> DataInventory:
     inventory: DataInventory = {}
     for model in MODELS:
-        run_dir = latest_run_dir(data_root, model.name, model.product_dir)
-        if not run_dir:
-            continue
-        files = [
-            path.name
-            for path in sorted((run_dir / model.product_dir).iterdir())
-            if path.is_file() and path.suffix.lower() in {".png", ".jpg", ".jpeg"}
-            and FRAME_TS_RE.fullmatch(path.stem)
-        ]
-        if files:
-            inventory.setdefault(model.name, {}).setdefault(run_dir.name, {})[model.product_dir] = files
+        images = current_images(model, data_root)
+        if images:
+            run = model.get_cached_plan().run_hour
+            inventory.setdefault(model.name, {}).setdefault(run, {})[model.product_dir] = [
+                path.name for path in images
+            ]
     return inventory
 
 

@@ -99,6 +99,7 @@ Decision logic:
 
 Notes:
 - Keep decisions concise and actionable.
+- When substantial fresh snow coincides with clear skies, mention possible upload congestion separately from weather closures. Keep the discussion to weather and operational impacts.
 - Keep uncertainty explicit and tied to specific variables.
 - If a hard negative override is met, do not hedge back toward GO_WITH_RISK merely because raw snowfall amounts are large.
 - Respect the global time window: tomorrow daytime, tomorrow night precipitation, and up to day-after-tomorrow daytime.

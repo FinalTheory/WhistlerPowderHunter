@@ -34,8 +34,8 @@ System structure:
 - Backend: a Python workflow that fetches model and sensor data, runs one ephemeral Codex App Server thread per forecast, and renders output to `index.html`.
 
 The backend architecture is scheduler + specialist analysis:
-- Stage 1 (routing): choose which tasks are worth running from RWDI synopsis and Avalanche Canada forecast images.
-- Stage 2 (analysis): add sensor readings and images for the selected tasks to the same thread and produce bilingual conclusions.
+- Stage 1 (routing): choose tasks from RWDI, Avalanche Canada charts, recent snow and lift history, and station observations.
+- Stage 2 (analysis): add images for the selected tasks to the same thread and produce bilingual conclusions.
 - When the analysis returns `need`, add up to six available charts from the run's inventory that the thread has yet to receive. The model may request up to three supplemental batches. The third batch closes image requests and requires a final bilingual report. Unfulfilled requests and evidence gaps are logged.
 - Observed context such as sensor data, lift history, and snowfall/base history will also be injected to help identify carry-over powder setups.
 
@@ -87,7 +87,7 @@ Reference context for users:
 
 The generator needs Python 3.12 or later, the packages in `requirements.txt`, and the Codex CLI signed in to ChatGPT. The App Server integration was verified with CLI 0.171.0. Run `python main.py --debug --out /path/to/output` to generate one report. Add `--no-gpt` to save the inputs to `debug/message.txt` without a Codex call. Codex uses the account's available usage. The application selects ChatGPT sign-in and excludes API key environment variables. See [Codex authentication](https://developers.openai.com/codex/auth) and [Codex App Server](https://developers.openai.com/codex/app-server).
 
-The included [systemd unit](deploy/whistler-powder-hunter.service) runs the generator as `god`. It generates a report at startup, then at about 10:00 Vancouver time daily, with an additional run around 16:30 when the report requests one. When Pivotal Weather returns no run data, the generator uses the available forecast sources. When Whistler Peak's snow history is unavailable, the generator still includes lift history and labels missing snow observations in the analysis inputs.
+The included [systemd unit](deploy/whistler-powder-hunter.service) runs the generator as `god`. It generates a report at startup, then at about 10:00 Vancouver time daily, with an additional run around 16:30 when the report requests one. Failed chart manifests are retried after 15 and 60 seconds. The generator uses available charts from the selected runs and logs gaps. A failed scheduled forecast gets two more attempts after 5 and 15 minutes. If all morning attempts fail, the afternoon run is enabled. Debug runs with `--no-gpt` leave the published page intact. When Whistler Peak's snow history is unavailable, the generator still includes lift history and labels missing snow observations in the analysis inputs.
 
 The app lives at `/home/god/services/whistler`, with its virtual environment in `.venv` and the Codex CLI at `bin/codex`. The service can read the app directory and stores its writable state in `/var/lib/whistler`. Codex keeps its login state in the private `/var/lib/whistler/codex` directory. The included [Nginx configuration](deploy/nginx.conf) serves reports and forecast images from `/var/lib/whistler/public`. The site's certificate uses Certbot webroot validation at `/var/lib/whistler-acme`.
 
@@ -135,10 +135,12 @@ Whistler Powder Hunter 是一个面向滑雪决策的天气分析项目，目标
 - 后端：Python 流水线负责抓取模型和传感器数据，每份预报使用一个临时 Codex App Server 会话，最后渲染输出到 `index.html`。
 
 后端系统采用任务调度 + 专项分析的思路：
-- 第一层（调度）：根据 RWDI 文本和 Avalanche Canada 图像，选择最值得分析的任务。
-- 第二层（分析）：在同一会话中补充传感器数据和选中任务的图像，输出中英文气象总结与更新频率建议。
+- 第一层（调度）：根据 RWDI 文本、Avalanche Canada 图像、降雪和缆车历史以及气象站实况选择任务。
+- 第二层（分析）：在同一会话中补充选中任务的图像，输出中英文气象总结与更新频率建议。
 - 如果分析返回 `need`，系统会从本轮图像清单中追加最多六张尚未传入会话的图，每份报告最多补三轮。第三轮必须输出最终双语报告，未满足的请求和证据缺口记入日志。
 - 系统也会注入运营数据，例如传感器读数、缆车运行历史和 snowfall/base history，用来辅助识别 carry-over powder 场景。
+
+每天约 10:00 生成报告，按需在 16:30 加跑（温哥华时间）。获取图表清单失败时，程序分别等待 15 秒和 60 秒后重试，只使用本轮选中的可用图表，并记录缺口。整轮失败时分别等待 5 分钟和 15 分钟重试。上午重试耗尽后保留下午的运行机会。`--debug --no-gpt` 只保存调试输入，不发布报告。
 
 当前任务维度：
 - [`PATTERN_TASK`](prompt/PATTERN_TASK.txt)

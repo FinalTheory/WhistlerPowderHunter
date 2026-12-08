@@ -1,4 +1,3 @@
-import time
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -58,7 +57,7 @@ class ModelConfig(ABC):
         pass
 
     def select(self, data_root: Path, start: datetime, end: Optional[datetime] = None) -> List[Path]:
-        plan = self.list_forecast_images()
+        plan = self.get_cached_plan() if self._plan_is_cached else self.list_forecast_images()
         if not plan:
             return []
 
@@ -67,7 +66,9 @@ class ModelConfig(ABC):
             for frame_time, _, run_hour in plan.tasks:
                 valid_dt = parse_utc_timestamp(frame_time).replace(tzinfo=timezone.utc)
                 if valid_dt >= start_utc:
-                    return [self.dest_path(data_root, run_hour, frame_time)]
+                    path = self.dest_path(data_root, run_hour, frame_time)
+                    if path.is_file():
+                        return [path]
             return []
 
         end_utc = self._to_utc(end)
@@ -78,7 +79,9 @@ class ModelConfig(ABC):
         for frame_time, _, run_hour in plan.tasks:
             valid_dt = parse_utc_timestamp(frame_time).replace(tzinfo=timezone.utc)
             if start_utc <= valid_dt <= end_utc:
-                selected.append(self.dest_path(data_root, run_hour, frame_time))
+                path = self.dest_path(data_root, run_hour, frame_time)
+                if path.is_file():
+                    selected.append(path)
         return selected
 
     @staticmethod
@@ -135,18 +138,9 @@ class PivotalWeatherModel(ModelConfig):
 
     @staticmethod
     def fetch_runs_beta(name: str, product: str, region: str) -> List[Dict]:
-        sess = requests.Session()
         url = f"{PivotalWeatherModel.BETA_BASE}/models/{name}/{product}/{region}/runs"
         proxies = PROXY if PivotalWeatherModel.proxy_available() else None
-        for attempt in range(3):
-            try:
-                resp = sess.get(url, headers=DEFAULT_HEADERS, timeout=10, proxies=proxies)
-                break
-            except Exception:
-                if attempt < 2:
-                    time.sleep(2)
-                    continue
-                raise
+        resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=10, proxies=proxies)
         if resp.status_code == 202 and not resp.content:
             log(f"Pivotal Weather returned no run data for {name}/{product}/{region} (HTTP 202)")
             return []
@@ -200,6 +194,8 @@ class PivotalWeatherModel(ModelConfig):
             server = layer.get("server")
             if not src or not server:
                 raise ValueError(f"Layer missing src/server for fhr {fhr_str}")
+            if not src.lstrip("/").startswith(f"maps/models/{self.name}/{run_hour}/"):
+                raise ValueError(f"Unexpected source for {self.id}: {src.split('?')[0]}")
             frame_dt = run_dt + timedelta(hours=int(fhr_str))
             tasks.append((frame_dt.strftime("%Y%m%d%H"), self.build_layer_url(server, src), run_hour))
         tasks.sort(key=lambda t: t[0])
@@ -322,7 +318,8 @@ class SatelliteImage(ModelConfig):
         return now_utc.replace(minute=floored_minute, second=0, microsecond=0)
 
     def _iter_tasks(self) -> List[Tuple[str, str, str]]:
-        now_utc = datetime.now(timezone.utc) - timedelta(minutes=10)
+        # Allow two satellite intervals for publication lag.
+        now_utc = datetime.now(timezone.utc) - timedelta(minutes=2 * self.step_minutes)
         end_dt = self._floor_to_step(now_utc, self.step_minutes)
         start_dt = end_dt - timedelta(hours=self.lookback_hours)
         run_hour = end_dt.replace(hour=0, minute=0, second=0, microsecond=0).strftime("%Y%m%d%H")
@@ -390,16 +387,15 @@ MODEL_GROUPS: List[ModelGroup] = [
             AvalancheCanadaModel("ac_gdps", "AC_GDPS_EPA_clds-th-500hts", max_forecast_hour=144, step_hours=6, annotate=WHISTLER_AC_LOCATION),
             PivotalWeatherModel("rdps", "prateptype-met", "ca_w", annotate=WHISTLER_REGIONAL_LOCATION),
             PivotalWeatherModel("hrdps", "prateptype-met", "ca_w", annotate=WHISTLER_REGIONAL_LOCATION, run_selector=PivotalWeatherModel.latest_run),
-            PivotalWeatherModel("nam", "ref1km_ptype", "ca_w", hide=True, feed=False, annotate=WHISTLER_REGIONAL_LOCATION),
+            PivotalWeatherModel("gfs", "prateptype_cat-met", "ca_w", hide=True, feed=False, annotate=WHISTLER_REGIONAL_LOCATION),
         ],
     ),
     ModelGroup(
         name="Wind Risk",
         models=[
             PivotalWeatherModel("rdps", "700wh", "ca_w", annotate=WHISTLER_REGIONAL_LOCATION),
-            PivotalWeatherModel("nam", "700wh", "ca_w", annotate=WHISTLER_REGIONAL_LOCATION),
+            PivotalWeatherModel("gfs", "700wh", "ca_w", annotate=WHISTLER_REGIONAL_LOCATION),
             PivotalWeatherModel("hrdps", "700wh", "ca_w", annotate=WHISTLER_REGIONAL_LOCATION),
-            PivotalWeatherModel("gfs", "700wh", "ca_w", hide=True, feed=False, annotate=WHISTLER_REGIONAL_LOCATION),
         ],
     ),
     ModelGroup(

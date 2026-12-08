@@ -23,7 +23,7 @@ Analysis focus:
      - MARGINAL: possible delays or partial openings
      - HIGH: likely alpine closures
    - Consider wind magnitude, duration, and persistence.
-   - Note that Whistler alpine normally close if wind speed > 75km/h, especially when sustained rather than isolated gust-driven spikes.
+   - Compare observed sustained winds with the local lift-exposure benchmark in the routing prompt. Use 700 mb charts for timing and trends.
 
 3. Model agreement
    - Do models agree on peak wind magnitude and timing?
@@ -32,7 +32,9 @@ Analysis focus:
 Operational nuance:
 - Do not treat avalanche-control difficulty as a routine standalone reason to assume alpine will remain closed.
 - If lift-operating conditions are otherwise workable, assume patrol will generally make a serious effort to open alpine terrain.
-- Also consider avalanche-control difficulty as an operational constraint.
+- Clear skies, good visibility and easing wind may allow helicopter-assisted control and faster opening after a storm. Poor visibility or ongoing wind can delay work. Never infer actual flights, completed control or a specific opening time from the weather.
+- Separate First Tracks, regular upload and alpine openings. Roughly 25 cm or more of fresh overnight snow can raise First Tracks cancellation risk when the program is scheduled. Treat this as a local heuristic. Confirmed cancellations and individual lift closures require separate evidence.
+- Control work can delay individual connecting lifts after gondola upload begins. Flag restricted upper-mountain access when relevant, without predicting a fixed opening sequence.
 - If overnight snowfall is heavy (roughly >35 cm) and forecast wind remains elevated through the following morning alpine-opening window, or meaningful precipitation continues into that same window, increase operational risk because patrol may have greater difficulty completing avalanche control in time for full alpine opening.
 - In this setup, explicitly note that alpine may open late, partially, or not fully, not only because of direct wind exposure, but also because avalanche control may remain incomplete.
 - If the operation-risk signal is elevated for this reason, give a brief note in the summary that Blackcomb may be operationally favored over Whistler because avalanche control on the Whistler side is often more complex.

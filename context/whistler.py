@@ -46,7 +46,10 @@ def fetch_sensor_data() -> Dict[str, List[str]]:
         future_to_loc = {executor.submit(fetch_one, url): loc for url, loc in zip(sensor_urls, locations)}
         for future in concurrent.futures.as_completed(future_to_loc):
             loc = future_to_loc[future]
-            sensor_data[loc] = transform(future.result())
+            try:
+                sensor_data[loc] = transform(future.result())
+            except (requests.RequestException, KeyError, IndexError, TypeError) as exc:
+                log(f"Sensor unavailable for {loc}: {exc}")
     return sensor_data
 
 

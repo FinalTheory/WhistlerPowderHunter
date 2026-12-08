@@ -89,6 +89,13 @@ async def call_chatgpt_analysis(args: argparse.Namespace, data_root: Path) -> tu
 
         log(f"Tasks = {tasks}")
         inventory = build_data_inventory(data_root)
+        missing = [
+            model.id for model in MODELS
+            if not any(model.product_dir in products for products in inventory.get(model.name, {}).values())
+        ]
+        if missing:
+            log(f"Unavailable chart sources: {missing}")
+            evidence.append_prompt(f"No charts available this run for: {', '.join(missing)}.")
         evidence.append_prompt(
             "Routing is complete. Start the forecast analysis stage using the prior "
             f"routing evidence and only these selected tasks: {json.dumps(tasks)}."
@@ -108,7 +115,10 @@ async def call_chatgpt_analysis(args: argparse.Namespace, data_root: Path) -> tu
         for round_number in range(1, MAX_SUPPLEMENTAL_ROUNDS + 1):
             requested = response["need"]
             log(f"Requested images: {json.dumps(requested)}")
-            if not requested or codex.token_used >= TOKEN_LIMIT:
+            if not requested:
+                break
+            if codex.token_used >= TOKEN_LIMIT:
+                log(f"Supplement stopped at token budget: {codex.token_used} tokens used")
                 break
             extra = select_supplemental_images(requested, inventory, evidence)
             final_round = round_number == MAX_SUPPLEMENTAL_ROUNDS
@@ -145,6 +155,11 @@ def run_analysis(args: argparse.Namespace) -> bool:
         raise RuntimeError("No forecast images available to publish")
 
     summary, run_again = asyncio.run(call_chatgpt_analysis(args, data_root))
+    if args.no_gpt:
+        log(f"Saved debug inputs to {args.out / 'debug' / 'message.txt'}")
+        return False
+    if not all(summary[language].strip() for language in ("en", "zh")):
+        raise RuntimeError("Incomplete bilingual forecast")
     index_path = args.out / "index.html"
     render_viewer_html(groups, summary, format_generated_at_local(), index_path)
     published_runs = {(model["name"], model["run"]) for group in groups for model in group["models"]}

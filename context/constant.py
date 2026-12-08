@@ -1,4 +1,3 @@
-import re
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -24,13 +23,11 @@ WHISTLER_GLOBAL_LOCATION = (437, 374)
 WHISTLER_AC_LOCATION = (907, 477)
 WHISTLER_SATELLITE_LOCATION = (369, 646)
 
-FRAME_TS_RE = re.compile(r"(\d{10}|\d{12})")
-
 PRODUCT_META = {
     "500h_anom.na": "500mb height abnormality of North America",
     "700wh.ca_w": "700mb Height Wind Speed (kt) of West Canada",
     "prateptype-met.ca_w": "Precipitation Type, 6-h Avg Rate (mm/hr), 1000-500mb thickness (dam) of West Canada",
-    "nam.ref1km_ptype.ca_w": "1km AGL Reflectivity(dBZ), Type, 1000-500mb thickness (dam) of West Canada",
+    "prateptype_cat-met.ca_w": "GFS precipitation rate and type over Western Canada. Read units and averaging period from the legend.",
     "AC_GDPS_EPA_clds-th-500hts": "Avalanche Canada forecast graphic (PNW area) combining 6-hour precipitation, atmospheric thickness (1000–500 mb as a snow-line proxy), and geopotential height contours to diagnose storm structure and large-scale trends rather than precise snowfall amounts.",
     "goes_wcan_1070_m": "Satellite image for Western Canada - IR (10.7 µm)"
 }

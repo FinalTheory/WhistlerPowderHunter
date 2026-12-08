@@ -64,6 +64,7 @@ Use this information to correctly interpret the images and to decide which image
 
 {{PRODUCT_META}}
 
+- Report material coverage gaps in debug, including the affected period and decision. When regional charts are missing, state the limitation in both summaries and avoid implying cross-model agreement.
 - Do not assume the content of any image unless it is explicitly provided.
 - Use the JSON index to determine which models, runs, products, and valid times are available.
 - When additional images are required, explicitly request them by constructing the file path and return them in response.
@@ -109,7 +110,7 @@ Parsing rules:
 - Use the reverse-time ordering when computing trends (e.g., increasing wind means values grow when moving forward in time, i.e., from the end of the list toward the start).
 - Do not assume missing metadata (elevation/coordinates) unless explicitly provided.
 
-{{SENSOR_DATA}}
+Use the station observations supplied in the routing turn.
 
 ======
 
@@ -167,7 +168,7 @@ The response format is strictly defined as:
 
 Rules:
 
-1. "need", "run_again", and "summary" MUST all be present in every response.
+1. Include "run_again" and "summary" on every analysis turn. Include "need" only when the current schema allows it. Omit it on the final forced turn.
    - Use "need" to list additional images that would reduce uncertainty.
    - If no additional images are needed, set "need" to an empty array [].
    - Use "run_again" according to the dedicated RUN_AGAIN LOGIC section above.
