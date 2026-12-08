@@ -82,7 +82,7 @@ ALPINE LIFTS OPEN HISTORY
 - Each daily entry may also include a `snow_report` string indicating if there's new snow on the day.
 - `opened_today` is the key day-level signal: it explicitly indicates whether that lift operated on the day represented by the enclosing entry.
 - If `opened_today` is false, the `last_opened` and `last_closed` timestamp strings should be treated only as the most recent recorded opening/closing timestamps for that lift and are NOT guaranteed to be same-day timestamps for the enclosing `day` entry.
-- If `opened_today` is true, treat the `last_opened` and `last_closed` timestamps as the operating window for that day, and you may use them to judge whether the lift was meaningfully open or only briefly opened.
+- If `opened_today` is true, count the lift as having opened. Estimate duration only if both timestamps match the entry date and closing follows opening. An older closing timestamp can belong to yesterday while today's lift is still operating. In that case the duration is unresolved, so do not classify it as a brief opening.
 - Therefore, when reasoning about carry-over powder or day-level alpine access, use `opened_today` first, then interpret `last_opened` / `last_closed` accordingly.
 - If a lift appears to have operated on that day but only for a very short window (less than 1 hour), treat that as effectively not meaningfully open for carry-over powder / alpine-access reasoning.
 

@@ -10,11 +10,13 @@ from context.util import trunc_to_hour, decide_forecast_image_start_time
 def select_init_images(data_root: Path) -> List[Path]:
     now = decide_forecast_image_start_time()
     model = MODEL_GROUPS[0][0]
-    # Avalanche Canada images: 3 frames from start + tomorrow + day after tomorrow
+    # Include both sides of the second morning opening window for routing.
+    second_day = now + timedelta(days=2)
     return (
         model.select(data_root, now, now + timedelta(days=1))[:3]
         + model.select(data_root, now + timedelta(days=1))
-        + model.select(data_root, now + timedelta(days=2))
+        + model.select(data_root, trunc_to_hour(second_day, 3), trunc_to_hour(second_day, 12))
+        + model.select(data_root, second_day)
     )
 
 
