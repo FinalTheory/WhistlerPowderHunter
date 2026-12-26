@@ -9,7 +9,7 @@ from bs4 import BeautifulSoup
 
 from context.codex import open_codex
 from context.constant import TIME_ZONE
-from context.inventory import sanitize_synopsis
+from context.inventory import publish_html, sanitize_synopsis
 from context.util import log
 from context.whistler import fetch_lift_history, fetch_operations
 
@@ -30,23 +30,54 @@ def report_ids(root: Path) -> list[str]:
     )
 
 
+def daily_ids(root: Path) -> dict[str, str]:
+    # Local issue IDs sort newest first, so an afternoon report supersedes the morning.
+    daily = {}
+    for key in report_ids(root):
+        daily.setdefault(key[:8], key)
+    return daily
+
+
+def archive_json(root: Path) -> str:
+    reports = {
+        key: json.loads((root / f"{key}.json").read_text(encoding="utf-8"))
+        for key in report_ids(root)
+    }
+    reviews = {
+        path.stem.removeprefix("review-"): json.loads(path.read_text(encoding="utf-8"))
+        for path in root.glob("review-????-??-??.json")
+    }
+    data = {"daily": list(daily_ids(root).values()), "reports": reports, "reviews": reviews}
+    return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
+def refresh_archive(out: Path) -> None:
+    page = out / "index.html"
+    marker = '<script type="application/json" id="archive-data">'
+    before, _, rest = page.read_text(encoding="utf-8").partition(marker)
+    _, end, after = rest.partition("</script>")
+    if not end:
+        raise ValueError("Missing archive data block")
+    publish_html(page, before + marker + archive_json(out / "archive") + end + after)
+
+
 def archive_report(out: Path, issued: datetime, summary: dict[str, str]) -> None:
     root = out / "archive"
     key = issued.astimezone(TIME_ZONE).strftime("%Y%m%d-%H%M%S")
     path = root / f"{key}.json"
     if not path.exists():
         write_json(path, {lang: sanitize_synopsis(summary[lang]) for lang in ("en", "zh")})
-    write_json(root / "index.json", report_ids(root))
     log(f"Archived report {key}")
 
 
 def forecasts_for_day(root: Path, target: date) -> dict[str, dict]:
     forecasts = {}
+    daily = daily_ids(root)
     for lead in (1, 2):
-        prefix = (target - timedelta(days=lead)).strftime("%Y%m%d-")
-        for path in sorted(root.glob(prefix + "??????.json")):
-            report = json.loads(path.read_text(encoding="utf-8"))
-            forecasts[path.stem] = {
+        key = daily.get((target - timedelta(days=lead)).strftime("%Y%m%d"))
+        if key:
+            report = json.loads((root / f"{key}.json").read_text(encoding="utf-8"))
+            forecasts[key] = {
                 "lead_days": lead,
                 "forecast": BeautifulSoup(report["en"], "html.parser").get_text(" ", strip=True),
             }
@@ -92,4 +123,5 @@ def review_day(out: Path, target: date) -> None:
     observations = {"lift_and_snow_history": day, "bulletins": updates}
     result = asyncio.run(summarize_day(target, observations, forecasts))
     write_json(path, result)
+    refresh_archive(out)
     log(f"Reviewed {target}: {len(forecasts)} forecasts, {len(updates)} bulletins")

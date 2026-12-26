@@ -5,7 +5,7 @@ from contextlib import nullcontext
 from datetime import datetime
 from pathlib import Path
 
-from context.archive import archive_report
+from context.archive import archive_json, archive_report
 from context.codex import TOKEN_LIMIT, open_codex
 from context.constant import PROMPT_BASE_DIR, TIME_ZONE
 from context.download import download_all_models
@@ -165,7 +165,10 @@ def run_analysis(args: argparse.Namespace) -> bool:
     index_path = args.out / "index.html"
     issued = datetime.now(TIME_ZONE)
     archive_report(args.out, issued, summary)
-    render_viewer_html(groups, summary, issued.strftime("%Y-%m-%d %H:%M (Whistler, UTC%z)"), index_path)
+    render_viewer_html(
+        groups, summary, issued.strftime("%Y-%m-%d %H:%M (Whistler, UTC%z)"),
+        archive_json(args.out / "archive"), index_path,
+    )
     published_runs = {(model["name"], model["run"]) for group in groups for model in group["models"]}
     prune_old_runs(data_root, days=2, keep=published_runs)
     log(f"Run again: {run_again}")

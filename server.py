@@ -19,7 +19,6 @@ app = FastAPI(title="Whistler Powder Hunter", version="0.1.0")
 
 # Serve everything in the repo as static assets so the data/raw tree is reachable.
 app.mount("/static", StaticFiles(directory=BASE_DIR), name="static")
-app.mount("/archive", StaticFiles(directory=BASE_DIR / "archive", check_dir=False), name="archive")
 app.mount("/data", StaticFiles(directory=BASE_DIR / "data"), name="data")
 
 

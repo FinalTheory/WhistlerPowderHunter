@@ -35,8 +35,14 @@ class ArchiveTests(unittest.TestCase):
             archive.archive_report(out, issued, {"en": "Changed", "zh": "改"})
             forecasts = archive.forecasts_for_day(root, target)
             self.assertEqual(forecasts["20261231-160000"]["forecast"], "Wind")
-            self.assertEqual([f["lead_days"] for f in forecasts.values()], [1, 1, 2])
-            self.assertEqual(json.loads((root / "index.json").read_text()), sorted(forecasts, reverse=True))
+            self.assertEqual([f["lead_days"] for f in forecasts.values()], [1, 2])
+            self.assertNotIn("20261231-100000", forecasts)
+            data = archive.archive_json(root)
+            self.assertEqual(json.loads(data)["daily"], ["20261231-160000", "20261230-100000"])
+            self.assertEqual(len(json.loads(data)["reports"]), 3)
+            self.assertNotIn("<", data)
+            page = out / "index.html"
+            page.write_text(f'<script type="application/json" id="archive-data">{data}</script>')
             with (
                 patch.object(archive, "fetch_lift_history", return_value=[{"day": "2027-01-01"}]),
                 patch.object(archive, "fetch_operations", return_value=["Wind hold"]) as feed,
@@ -44,6 +50,7 @@ class ArchiveTests(unittest.TestCase):
             ):
                 archive.review_day(out, target)
                 archive.review_day(out, target)
+                self.assertIn("2027-01-01", page.read_text())
                 feed.assert_called_once_with("2027-01-01")
                 model.assert_awaited_once()
                 self.assertEqual(model.await_args.args[2], forecasts)

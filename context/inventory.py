@@ -98,6 +98,7 @@ def render_viewer_html(
     groups_payload: List[Dict[str, object]],
     synopsis: Dict[str, str],
     generated_at: str,
+    archive_json: str,
     output_path: Path,
 ) -> Path:
     template = VIEWER_TEMPLATE.read_text(encoding="utf-8")
@@ -105,6 +106,10 @@ def render_viewer_html(
     rendered = rendered.replace("{{ synopsis_text_zh|safe }}", sanitize_synopsis(synopsis.get("zh", "NO Chinese Data")))
     rendered = rendered.replace("{{ synopsis_text_en|safe }}", sanitize_synopsis(synopsis.get("en", "NO DATA")))
     rendered = rendered.replace("{{ generated_at|safe }}", generated_at)
+    return publish_html(output_path, rendered.replace("{{ archive_json }}", archive_json))
+
+
+def publish_html(output_path: Path, rendered: str) -> Path:
     with NamedTemporaryFile(dir=output_path.parent, encoding="utf-8", mode="w", delete=False) as temporary:
         temporary.write(rendered)
         temporary.flush()
