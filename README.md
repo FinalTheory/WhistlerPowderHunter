@@ -65,6 +65,12 @@ The practical goal is simple: let users do a rapid second-pass sanity check.
 
 Human brains do not consume tokens anyway :)
 
+### Forecast archive and operations reviews
+
+Open **Archive** beside the language toggle to revisit each bilingual forecast by Whistler issue time. The archive stores sanitized text in `archive/YYYYMMDD-HHMMSS.json`. Charts follow their own retention policy. Serve the output over HTTP using the archive rule in `deploy/nginx.conf`.
+
+Every forecast includes compact current WBOPS messages from Whistler Peak. After the scheduled morning forecast, a separate text-only Codex call compares yesterday's lift history, daily snow and dated bulletins with each forecast issued one or two days earlier. The dated review appears below the archived Synopsis. Missing reviews with matching forecasts are retried on the next two mornings. Missing observations remain unverified. Daily snowfall and overnight powder estimates can cover different periods.
+
 ### Forecast Philosophy
 
 - Read trends, not isolated numbers. In coastal mountains, exact values like snowfall totals or freezing-level snapshots can be misleading if detached from system evolution.
@@ -165,6 +171,10 @@ Whistler Powder Hunter 是一个面向滑雪决策的天气分析项目，目标
 - 时间滑块 + 并排布局可以快速检查趋势连续性和多个模型发散程度，而不必肉眼逐个对比。
 
 目标很简单：让结论可被快速二次校验。毕竟人脑不消耗 token :)
+
+### 历史预报与复盘
+
+语言切换按钮右侧的 Archive 按惠斯勒当地发布时间列出各版双语预报。正文长期保存，气象图单独清理。每次预测都读取精简后的 WBOPS 实时公告。每天上午预报运行后，独立任务结合昨天的缆车记录、每日降雪和运营公告，逐份对比此前一到两天发布的预报。复盘显示在历史报告的 Synopsis 下方，原文保留。遗漏的复盘会在随后两个上午补试。缺乏实况支持的判断标为无法验证。
 
 ### 预报方法论
 

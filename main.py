@@ -5,6 +5,7 @@ import traceback
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from context.archive import review_day
 from context.constant import BASE_DIR, TIME_ZONE
 from context.pipeline import run_analysis
 from context.util import log, seconds_until_next_run
@@ -39,6 +40,7 @@ def main() -> None:
         do_sleep(args.run_again)
 
     while True:
+        started = datetime.now(TIME_ZONE)
         for delay in (0, 300, 900):
             if delay:
                 log(f"Retrying failed forecast in {delay}s")
@@ -51,6 +53,13 @@ def main() -> None:
         else:
             log("Forecast failed after three attempts. Keeping the last published report.")
             run_again = True  # Preserve the afternoon fallback after a failed morning.
+        if started.hour < 12 and not args.no_gpt:
+            for age in (1, 2, 3):
+                target = started.date() - timedelta(days=age)
+                try:
+                    review_day(args.out, target)
+                except Exception:
+                    log(f"Independent operations review failed for {target}: {traceback.format_exc()}")
         do_sleep(run_again)
 
 

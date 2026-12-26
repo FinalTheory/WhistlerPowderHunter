@@ -193,3 +193,42 @@ def fetch_snow_history(url: str = "https://whistlerpeak.com/snow/history/block-h
         if snow != "Unavailable" or base != "Unavailable":
             history.append(f"{day.get_text(strip=True)}: {snow} new snow, {base} base")
     return history
+
+
+def parse_operations(html: str, source: str, now: datetime) -> List[str]:
+    soup = BeautifulSoup(html, "html.parser")
+    active = soup.select_one(".filter-btn.active")
+    container = soup.select_one("#tweets-container")
+    if not container or not active or active.get("data-source") != source:
+        raise ValueError(f"Unexpected operations filter for {source}")
+
+    updates = {}
+    for message in container.select(".messageTextTweets"):
+        stamp = message.find_previous_sibling(class_="messageStampTweets")
+        age = stamp.get_text(strip=True) if stamp else ""
+        text = " ".join(message.get_text(" ", strip=True).split())
+        if text.casefold().startswith("parking update:"):
+            continue
+        if source == "live":
+            # The live feed can span midnight. Only include same-day relative times.
+            match = re.fullmatch(r"(\d+) (second|minute|hour)s? ago", age, re.I)
+            if match:
+                seconds = int(match[1]) * {"hour": 3600, "minute": 60, "second": 1}[match[2].lower()]
+                if seconds > now.hour * 3600 + now.minute * 60 + now.second:
+                    continue
+            elif age.lower() not in {"just now", "now", "moments ago"}:
+                continue
+        if text:
+            updates.setdefault(text, f"{age}: {text}" if source == "live" else text)
+    return list(updates.values())[:30]
+
+
+def fetch_operations(source: str) -> List[str]:
+    response = requests.get(
+        "https://whistlerpeak.com/updates/parse-twitter-filter.php",
+        params={"source": source}, headers=DEFAULT_HEADERS, timeout=10,
+    )
+    response.raise_for_status()
+    updates = parse_operations(response.text, source, datetime.now(TIME_ZONE))
+    log(f"WBOPS {source}: {len(updates)} distinct bulletins")
+    return updates

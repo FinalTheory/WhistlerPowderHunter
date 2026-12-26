@@ -2,17 +2,19 @@ import argparse
 import asyncio
 import json
 from contextlib import nullcontext
+from datetime import datetime
 from pathlib import Path
 
+from context.archive import archive_report
 from context.codex import TOKEN_LIMIT, open_codex
-from context.constant import PROMPT_BASE_DIR
+from context.constant import PROMPT_BASE_DIR, TIME_ZONE
 from context.download import download_all_models
 from context.inventory import DataInventory, build_data_inventory, build_groups_payload, render_viewer_html
 from context.model import MODELS
 from context.prompt import build_router_body, build_task_prompt, build_router_prompt
 from context.session import ForecastInput
 from context.task import TASK_DEFINITION, select_init_images
-from context.util import format_generated_at_local, log, prune_old_runs
+from context.util import log, prune_old_runs
 
 TASK_SELECTION_SCHEMA = {
     "type": "object",
@@ -161,7 +163,9 @@ def run_analysis(args: argparse.Namespace) -> bool:
     if not all(summary[language].strip() for language in ("en", "zh")):
         raise RuntimeError("Incomplete bilingual forecast")
     index_path = args.out / "index.html"
-    render_viewer_html(groups, summary, format_generated_at_local(), index_path)
+    issued = datetime.now(TIME_ZONE)
+    archive_report(args.out, issued, summary)
+    render_viewer_html(groups, summary, issued.strftime("%Y-%m-%d %H:%M (Whistler, UTC%z)"), index_path)
     published_runs = {(model["name"], model["run"]) for group in groups for model in group["models"]}
     prune_old_runs(data_root, days=2, keep=published_runs)
     log(f"Run again: {run_again}")

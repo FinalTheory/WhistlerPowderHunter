@@ -59,7 +59,7 @@ class ForecastRecoveryTests(unittest.TestCase):
             self.assertEqual(page.read_text(), "previous forecast")
 
     def test_failed_morning_keeps_afternoon_fallback(self):
-        args = argparse.Namespace(debug=False, wait=False)
+        args = argparse.Namespace(debug=False, wait=False, no_gpt=True)
         with (
             patch.object(main, "parse_args", return_value=args),
             patch.object(main, "run_analysis", side_effect=RuntimeError("outage")) as run,

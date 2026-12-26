@@ -86,6 +86,28 @@
     .lang-block { display: none !important; }
     .lang-block.active { display: block !important; }
     .lang-toggle { margin-left: auto; }
+    #archive-dialog {
+      width: min(380px, 92vw);
+      max-height: 75vh;
+      padding: 16px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    #archive-dialog::backdrop { background: rgb(0 0 0 / 65%); }
+    #archive-list a, #latest {
+      color: var(--accent);
+      display: block;
+      padding: 10px 0;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    #archive-list a { border-bottom: 1px solid var(--border); }
+    #archive-list a:hover, #latest:hover { text-decoration: underline; }
+    #reviews article { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 12px; }
+    #reviews h3 { color: var(--text); margin-top: 0; }
+    [hidden] { display: none !important; }
     .controls {
       background: var(--card);
       border: 1px solid var(--border);
@@ -346,13 +368,23 @@
     <div class="title">Whistler Powder Hunter</div>
     <div class="generated-at">Report generated at {{ generated_at|safe }}</div>
   </header>
+  <dialog id="archive-dialog" aria-labelledby="archive-title">
+    <form method="dialog" class="synopsis-header">
+      <strong id="archive-title">Archive</strong>
+      <button class="ghost-btn" aria-label="Close">✕</button>
+    </form>
+    <div id="archive-list"></div>
+  </dialog>
   <section class="synopsis">
+    <a id="latest" href="?" hidden>← Latest forecast</a>
     <div class="synopsis-header">
       <div class="synopsis-title">Synopsis</div>
       <button class="ghost-btn lang-toggle" type="button" aria-label="Toggle language">EN / 中文</button>
+      <button class="ghost-btn" id="archive-button" type="button" aria-haspopup="dialog">Archive</button>
     </div>
     <div class="synopsis-body lang-block" data-lang="en" id="synopsis-en">{{ synopsis_text_en|safe }}</div>
     <div class="synopsis-body lang-block" data-lang="zh" id="synopsis-zh">{{ synopsis_text_zh|safe }}</div>
+    <div id="reviews" class="synopsis-body" aria-live="polite"></div>
   </section>
   <div class="groups" id="groups"></div>
 
@@ -750,7 +782,7 @@
       });
     }
 
-    function init() {
+    function initCharts() {
       const allModels = groups.flatMap((g) => g.models);
       const lookup = buildLookup(allModels);
       const groupContexts = renderGroups();
@@ -778,7 +810,91 @@
         }
       }
 
-      // Language toggle logic
+    }
+
+    const reportId = new URLSearchParams(location.search).get("report");
+    const archiveDialog = document.getElementById("archive-dialog");
+    const archiveList = document.getElementById("archive-list");
+    const reviews = document.getElementById("reviews");
+    const validId = /^\d{8}-\d{6}$/;
+    const reportLabel = id => id.replace(/^(....)(..)(..)-(..)(..)..$/, "$1-$2-$3 · $4:$5");
+
+    async function archiveData(name, optional = false) {
+      const response = await fetch("archive/" + name + ".json", {cache: "no-cache"});
+      if (optional && response.status === 404) return null;
+      if (!response.ok) throw new Error(response.statusText);
+      return response.json();
+    }
+
+    async function openArchive() {
+      const chinese = document.documentElement.lang === "zh";
+      archiveDialog.showModal();
+      archiveList.textContent = chinese ? "正在加载…" : "Loading…";
+      try {
+        const ids = (await archiveData("index")).filter(id => validId.test(id));
+        archiveList.textContent = ids.length ? "" : (chinese ? "暂无历史报告" : "No reports yet");
+        for (const id of ids) {
+          const link = document.createElement("a");
+          link.href = "?report=" + id + "&lang=" + document.documentElement.lang;
+          link.textContent = reportLabel(id);
+          if (id === reportId) link.setAttribute("aria-current", "page");
+          archiveList.append(link);
+        }
+      } catch {
+        archiveList.textContent = chinese ? "无法加载历史报告" : "Could not load archive";
+      }
+    }
+
+    async function loadReport() {
+      groupsEl.hidden = true;
+      document.querySelector(".footer-bar").hidden = true;
+      document.getElementById("latest").hidden = false;
+      const stamp = document.querySelector(".generated-at");
+      const blocks = document.querySelectorAll(".lang-block");
+      blocks.forEach(block => block.replaceChildren());
+      stamp.textContent = "Archive · …";
+      try {
+        if (!validId.test(reportId)) throw new Error("Invalid report");
+        const report = await archiveData(reportId);
+        blocks.forEach(block => { block.innerHTML = report[block.dataset.lang]; });
+        stamp.textContent = "Archive · " + reportLabel(reportId) + " (Whistler)";
+      } catch {
+        stamp.textContent = "Report unavailable / 无法加载报告";
+        return;
+      }
+      const issued = reportId.slice(0, 8).replace(/^(....)(..)(..)$/, "$1-$2-$3");
+      for (const lead of [1, 2]) {
+        const date = new Date(issued + "T00:00:00Z");
+        date.setUTCDate(date.getUTCDate() + lead);
+        const day = date.toISOString().slice(0, 10);
+        const section = document.createElement("article");
+        reviews.append(section);
+        try {
+          const review = await archiveData("review-" + day, true);
+          for (const lang of ["en", "zh"]) {
+            const body = document.createElement("div");
+            body.dataset.reviewLang = lang;
+            body.hidden = document.documentElement.lang !== lang;
+            const title = document.createElement("h3");
+            title.textContent = day + (lang === "zh" ? " · 雪场实况与复盘" : " · Operations review");
+            body.append(title);
+            const lines = review ? [review.observed[lang], review[reportId]?.[lang]]
+                                 : [lang === "zh" ? "暂无复盘" : "Review not yet available"];
+            for (const line of lines.filter(Boolean)) {
+              const paragraph = document.createElement("p");
+              paragraph.textContent = line;
+              body.append(paragraph);
+            }
+            section.append(body);
+          }
+        } catch {
+          section.textContent = day + " · Review unavailable / 复盘加载失败";
+        }
+      }
+    }
+
+    function init() {
+      document.getElementById("archive-button").addEventListener("click", openArchive);
       const langBlocks = document.querySelectorAll(".lang-block");
       const langToggle = document.querySelector(".lang-toggle");
 
@@ -788,6 +904,12 @@
       };
 
       const setLang = (lang) => {
+        document.documentElement.lang = lang;
+        document.getElementById("latest").textContent = lang === "zh" ? "← 最新预报" : "← Latest forecast";
+        document.getElementById("latest").href = "?lang=" + lang;
+        document.querySelectorAll("[data-review-lang]").forEach(el => {
+          el.hidden = el.dataset.reviewLang !== lang;
+        });
         langBlocks.forEach((el) => {
           if (el.dataset.lang === lang) {
             el.classList.add("active");
@@ -798,8 +920,10 @@
         langToggle.textContent = lang === "zh" ? "English" : "显示中文";
       };
 
-      const initialLang = preferredLang();
-      setLang(initialLang);
+      const requestedLang = new URLSearchParams(location.search).get("lang");
+      setLang(["zh", "en"].includes(requestedLang) ? requestedLang : preferredLang());
+      if (reportId) loadReport();
+      else initCharts();
 
       langToggle.addEventListener("click", () => {
         const current = document.querySelector(".lang-block.active");

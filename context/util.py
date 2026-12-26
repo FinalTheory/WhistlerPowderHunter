@@ -22,11 +22,6 @@ def decide_forecast_image_start_time():
     return max(now, close)
 
 
-def format_generated_at_local() -> str:
-    local_now = datetime.now(timezone.utc).astimezone(TIME_ZONE)
-    return local_now.strftime("%Y-%m-%d %H:%M (Whistler, UTC%z)")
-
-
 def seconds_until_next_run(run_again: bool) -> int:
     now = datetime.now(timezone.utc).astimezone(TIME_ZONE)
     morning_target = now.replace(hour=10, minute=0, second=0, microsecond=0)

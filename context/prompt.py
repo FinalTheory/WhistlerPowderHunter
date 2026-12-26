@@ -1,11 +1,14 @@
 import json
 from datetime import datetime
 
+import requests
+
 from context.constant import INIT_PROMPT_PATH, PRODUCT_META, TASK_PROMPT_PATH, TIME_ZONE
 from context.inventory import DataInventory
 from context.util import log
 from context.whistler import (
     fetch_lift_history,
+    fetch_operations,
     fetch_rwdi_forecast,
     fetch_sensor_data,
 )
@@ -41,6 +44,11 @@ Here are forecast images from Avalanche Canada.
 
 
 def build_router_prompt() -> str:
+    try:
+        updates = fetch_operations("live")
+    except (requests.RequestException, ValueError) as exc:
+        log(f"Live WBOPS unavailable: {exc}")
+        updates = []
     history = fetch_lift_history()
     sensors = fetch_sensor_data()
     snow_dates = [day["day"] for day in history if day["snow_report"] != "Unavailable"]
@@ -49,5 +57,6 @@ def build_router_prompt() -> str:
     return (
         INIT_PROMPT_PATH.read_text(encoding="utf-8")
         .replace("{{LIFT_HISTORY}}", str(history))
+        .replace("{{OPERATIONS}}", json.dumps(updates, ensure_ascii=False))
         .replace("{{SENSOR_DATA}}", str(sensors))
     )
