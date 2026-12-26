@@ -11,6 +11,25 @@ from context.whistler import parse_operations
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_two_week_window_crosses_year_and_excludes_expired_reviews(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            today = date(2027, 1, 7)
+            for key in ("20261224-160000", "20261225-100000", "20270107-100000"):
+                archive.write_json(root / f"{key}.json", {"en": "Snow", "zh": "雪"})
+            for day in ("2026-12-24", "2026-12-26"):
+                archive.write_json(root / f"review-{day}.json", {
+                    "observed": {}, "20261224-160000": {}, "20261225-100000": {},
+                })
+            data = json.loads(archive.archive_json(root, today))
+            self.assertEqual(data["daily"], ["20270107-100000", "20261225-100000"])
+            self.assertEqual(list(data["reviews"]), ["2026-12-26"])
+            self.assertNotIn("20261224-160000", data["reviews"]["2026-12-26"])
+            archive.prune_archive(root, today)
+            self.assertEqual(archive.report_ids(root), data["daily"])
+            self.assertFalse((root / "review-2026-12-24.json").exists())
+            self.assertTrue((root / "review-2026-12-26.json").exists())
+
     def test_operations_are_compact_deduplicated_and_date_scoped(self):
         now = datetime(2026, 12, 26, 10, tzinfo=TIME_ZONE)
         html = '<div class="filter-btn active" data-source="live">Filter</div><div id="tweets-container">'
@@ -37,17 +56,20 @@ class ArchiveTests(unittest.TestCase):
             self.assertEqual(forecasts["20261231-160000"]["forecast"], "Wind")
             self.assertEqual([f["lead_days"] for f in forecasts.values()], [1, 2])
             self.assertNotIn("20261231-100000", forecasts)
-            data = archive.archive_json(root)
+            data = archive.archive_json(root, target)
             self.assertEqual(json.loads(data)["daily"], ["20261231-160000", "20261230-100000"])
-            self.assertEqual(len(json.loads(data)["reports"]), 3)
+            self.assertEqual(len(json.loads(data)["reports"]), 2)
+            self.assertEqual(len(archive.report_ids(root)), 3)
             self.assertNotIn("<", data)
             page = out / "index.html"
             page.write_text(f'<script type="application/json" id="archive-data">{data}</script>')
             with (
+                patch.object(archive, "datetime", wraps=datetime) as clock,
                 patch.object(archive, "fetch_lift_history", return_value=[{"day": "2027-01-01"}]),
                 patch.object(archive, "fetch_operations", return_value=["Wind hold"]) as feed,
-                patch.object(archive, "summarize_day", return_value={"observed": {"en": "Wind", "zh": "风"}}) as model,
+                patch.object(archive, "summarize_day", return_value={"observed": {"en": "Wind", "zh": "风"}, "20261231-160000": {"en": "Match", "zh": "符合"}}) as model,
             ):
+                clock.now.return_value = datetime(2027, 1, 2, 10, tzinfo=TIME_ZONE)
                 archive.review_day(out, target)
                 archive.review_day(out, target)
                 self.assertIn("2027-01-01", page.read_text())

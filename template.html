@@ -850,7 +850,11 @@
     }
 
     function showReport() {
-      const reportId = new URLSearchParams(location.search).get("report");
+      const requested = new URLSearchParams(location.search).get("report");
+      // A shared morning link should still open that date after the afternoon update.
+      const reportId = requested && /^\d{8}-\d{6}$/.test(requested)
+        ? archive.daily.find(id => id.slice(0, 8) === requested.slice(0, 8)) || requested
+        : requested;
       const historical = Boolean(reportId);
       groupsEl.hidden = historical;
       document.querySelector(".footer-bar").hidden = historical;

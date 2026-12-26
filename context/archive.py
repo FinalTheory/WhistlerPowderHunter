@@ -14,6 +14,9 @@ from context.util import log
 from context.whistler import fetch_lift_history, fetch_operations
 
 
+ARCHIVE_DAYS = 14
+
+
 def write_json(path: Path, value: object) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, mode="w", encoding="utf-8", delete=False) as temp:
@@ -38,16 +41,42 @@ def daily_ids(root: Path) -> dict[str, str]:
     return daily
 
 
-def archive_json(root: Path) -> str:
+def archive_start(today: date) -> date:
+    return today - timedelta(days=ARCHIVE_DAYS - 1)
+
+
+def prune_archive(root: Path, today: date) -> None:
+    cutoff = archive_start(today).strftime("%Y%m%d")
+    for path in root.glob("*.json"):
+        if re.fullmatch(r"\d{8}-\d{6}", path.stem):
+            day = path.stem[:8]
+        elif re.fullmatch(r"review-\d{4}-\d{2}-\d{2}", path.stem):
+            day = path.stem[7:].replace("-", "")
+        else:
+            continue
+        if day < cutoff:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError as exc:
+                log(f"Could not prune expired archive file {path.name}: {exc}")
+
+
+def archive_json(root: Path, today: date) -> str:
+    start = archive_start(today)
+    first, last = start.strftime("%Y%m%d"), today.strftime("%Y%m%d")
     reports = {
         key: json.loads((root / f"{key}.json").read_text(encoding="utf-8"))
-        for key in report_ids(root)
+        for day, key in daily_ids(root).items() if first <= day <= last
     }
-    reviews = {
-        path.stem.removeprefix("review-"): json.loads(path.read_text(encoding="utf-8"))
-        for path in root.glob("review-????-??-??.json")
-    }
-    data = {"daily": list(daily_ids(root).values()), "reports": reports, "reviews": reviews}
+    reviews = {}
+    for path in root.glob("review-????-??-??.json"):
+        day = path.stem.removeprefix("review-")
+        if start.isoformat() < day <= today.isoformat():
+            review = json.loads(path.read_text(encoding="utf-8"))
+            comparisons = {key: review[key] for key in reports if key in review}
+            if comparisons:
+                reviews[day] = {"observed": review["observed"], **comparisons}
+    data = {"daily": list(reports), "reports": reports, "reviews": reviews}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
 
 
@@ -58,7 +87,8 @@ def refresh_archive(out: Path) -> None:
     _, end, after = rest.partition("</script>")
     if not end:
         raise ValueError("Missing archive data block")
-    publish_html(page, before + marker + archive_json(out / "archive") + end + after)
+    data = archive_json(out / "archive", datetime.now(TIME_ZONE).date())
+    publish_html(page, before + marker + data + end + after)
 
 
 def archive_report(out: Path, issued: datetime, summary: dict[str, str]) -> None:

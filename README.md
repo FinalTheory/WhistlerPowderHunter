@@ -67,7 +67,7 @@ Human brains do not consume tokens anyway :)
 
 ### Forecast archive and operations reviews
 
-Open **Archive** beside the language toggle to browse by Whistler date. Each date uses the latest edition, preferring the afternoon update when available. The generator embeds forecasts and reviews in the static HTML. Earlier editions remain accessible via their original links. Charts follow their own retention policy.
+Open **Archive** beside the language toggle to browse by Whistler date. Each date uses the latest edition, preferring the afternoon update when available. The generator embeds forecasts and reviews in the static HTML. Only the latest edition per day is embedded for today and the preceding 13 Whistler dates. Successful publication removes older forecast and review files. Charts follow their own retention policy.
 
 Every forecast includes compact current WBOPS messages from Whistler Peak. After the scheduled morning forecast, a separate text-only Codex call compares yesterday's lift history, daily snow and dated bulletins with the last forecast of each of the two preceding days. The dated review appears below the archived Synopsis. Missing reviews with matching forecasts are retried on the next two mornings. Missing observations remain unverified. Daily snowfall and overnight powder estimates can cover different periods.
 
@@ -174,7 +174,7 @@ Whistler Powder Hunter 是一个面向滑雪决策的天气分析项目，目标
 
 ### 历史预报与复盘
 
-语言切换按钮右侧的“历史预测”按惠斯勒当地日期列出每天最后一版预报，有下午版时优先使用下午版。预报与复盘直接嵌入静态 HTML，早间版本的原链接仍可访问。正文长期保存，气象图单独清理。每次预测都读取精简后的 WBOPS 实时公告。每天上午预报运行后，独立任务结合昨天的缆车记录、每日降雪和运营公告，对比前两天每天最后一版预报。复盘显示在历史报告的 Synopsis 下方，原文保留。遗漏的复盘会在随后两个上午补试。缺乏实况支持的判断标为无法验证。
+语言切换按钮右侧的“历史预测”按惠斯勒当地日期列出每天最后一版预报，有下午版时优先使用下午版。预报与复盘直接嵌入静态 HTML，保留今天和此前 13 个当地日期，每天只嵌入最后一版。发布成功后自动清理过期预报和复盘文件，气象图单独清理。每次预测都读取精简后的 WBOPS 实时公告。每天上午预报运行后，独立任务结合昨天的缆车记录、每日降雪和运营公告，对比前两天每天最后一版预报。复盘显示在历史报告的 Synopsis 下方，原文保留。遗漏的复盘会在随后两个上午补试。缺乏实况支持的判断标为无法验证。
 
 ### 预报方法论
 
