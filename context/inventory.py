@@ -85,7 +85,10 @@ def sanitize_synopsis(fragment: str) -> str:
     for tag in soup.find_all(["script", "style", "svg", "math", "template"]):
         tag.decompose()
 
-    allowed_tags = {"p", "h2", "h3", "h4", "ul", "ol", "li", "strong", "em", "b", "i", "br", "hr", "blockquote"}
+    allowed_tags = {
+        "p", "h2", "h3", "h4", "ul", "ol", "li", "strong", "em", "b", "i", "br", "hr", "blockquote",
+        "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td",
+    }
     for tag in soup.find_all(True):
         if tag.name in allowed_tags:
             tag.attrs.clear()

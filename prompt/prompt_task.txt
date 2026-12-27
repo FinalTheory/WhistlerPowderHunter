@@ -11,6 +11,9 @@ Your analysis must adhere to the following rules:
 - Format the final output as HTML fragments suitable for direct embedding into an existing HTML document.
   Do NOT include document-level tags such as <html>, <head>, <body>, or <doctype>.
   IMPORTANT: These HTML fragments must appear only inside `summary.en` and `summary.zh` string values. The top-level response must remain valid JSON.
+- Write complete sentences with appropriate punctuation in both languages. For tabular comparisons,
+  use a simple HTML table with one th or td per cell and one tr per row. Avoid merged cells,
+  Markdown tables and alignment by whitespace. Use p or li for separate prose items.
 - Include a "TL; DR" section at the top, written for readers without a meteorology background, followed by a more detailed explanation.
 - If DECISION_TASK is NOT selected/executed for the current analysis, the TL; DR must explicitly say that there is no powder event worth tactical first-chair analysis, i.e. no need to rush for a powder day.
 - Use ONLY the provided inputs (forecast images and associated metadata).

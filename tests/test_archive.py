@@ -7,10 +7,24 @@ from unittest.mock import patch
 
 from context import archive
 from context.constant import TIME_ZONE
+from context.inventory import sanitize_synopsis
 from context.whistler import parse_operations
 
 
 class ArchiveTests(unittest.TestCase):
+    def test_snow_table_preserves_cell_boundaries_and_strips_unsafe_markup(self):
+        fragment = (
+            '<table onclick="bad()"><thead><tr><th>时段</th><th>降雪</th></tr></thead>'
+            '<tbody><tr><td>周一08:00</td><td style="color:red">0–3厘米<script>bad()</script></td>'
+            '</tr></tbody></table>'
+        )
+        clean = sanitize_synopsis(fragment)
+        self.assertIn("<td>周一08:00</td><td>0–3厘米</td>", clean)
+        self.assertIn("<thead><tr><th>时段</th><th>降雪</th></tr></thead>", clean)
+        self.assertNotIn("bad()", clean)
+        self.assertNotIn("style=", clean)
+        self.assertEqual(sanitize_synopsis(clean), clean)
+
     def test_two_week_window_crosses_year_and_excludes_expired_reviews(self):
         with TemporaryDirectory() as temp:
             root = Path(temp)

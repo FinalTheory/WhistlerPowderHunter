@@ -63,6 +63,7 @@
       gap: 10px;
     }
     .synopsis-body {
+      overflow-x: auto;
       color: var(--muted);
       font-size: 14px;
       line-height: 1.6;
@@ -77,6 +78,19 @@
     .synopsis-body h3 { font-size: 16px; font-weight: 700; }
     .synopsis-body h4 { font-size: 14px; font-weight: 700; }
     .synopsis-body p { margin: 8px 0; }
+    .synopsis-body table {
+      width: 100%;
+      margin: 8px 0 12px;
+      border-collapse: collapse;
+      text-align: left;
+    }
+    .synopsis-body th, .synopsis-body td {
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+      text-align: left;
+    }
+    .synopsis-body th { color: var(--text); background: #0c162c; }
     .synopsis-body ul,
     .synopsis-body ol {
       padding-left: 18px;
