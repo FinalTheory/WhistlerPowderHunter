@@ -41,9 +41,9 @@ def regular_arrivals(today: date, inputs: dict) -> list[dict]:
     day = today + timedelta(days=1)
     low, high = facts["fresh_low_cm"], facts["fresh_high_cm"]
     carry = facts["carryover_cm"]
-    incomplete = low is None or high is None or carry is None
-    if low is None or high is None or low > high:
-        incomplete = True
+    missing_fresh = low is None or high is None or low > high
+    incomplete = missing_fresh or carry is None
+    if missing_fresh:
         fresh = 0
     else:
         fresh = low + 0.75 * (high - low)
@@ -64,6 +64,7 @@ def regular_arrivals(today: date, inputs: dict) -> list[dict]:
         "arrival": arrival.strftime("%H:%M") if arrival else None,
         "minutes_early": lead_minutes, "road_buffer_minutes": lead_minutes - base,
         "road_snow_risk": snow_risk, "incomplete_snow_estimate": incomplete,
+        "carryover_only_unknown": carry is None and not missing_fresh,
     }]
 
 
@@ -85,7 +86,10 @@ def arrival_html(plans: list[dict], lang: str) -> str:
                 notes.append(f"已含 {buffer} 分钟路况缓冲" if zh else f"includes {buffer} min for roads")
             if minutes == 90:
                 notes.append("已达 90 分钟上限" if zh else "90 min cap reached")
-        if plan["incomplete_snow_estimate"]:
+        if plan.get("carryover_only_unknown"):
+            notes.append("留存粉雪量难以估计，未计入提前量" if zh else
+                         "uncertain carry-over depth excluded from the timing estimate")
+        elif plan["incomplete_snow_estimate"]:
             notes.append("雪量资料不全" if zh else "incomplete snow estimate")
         line = ("，" if zh else ", ").join([target, *notes]) + ("。" if zh else ".")
         rows.append(f"<p><strong>{plan['date']}</strong> {line}</p>")

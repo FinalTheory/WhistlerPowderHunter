@@ -29,6 +29,11 @@ class ArrivalTests(unittest.TestCase):
         self.assertEqual(plan(fresh_low_cm=10, fresh_high_cm=22)["minutes_early"], 60)
         self.assertEqual(plan(fresh_low_cm=None, carryover_cm=35)["minutes_early"], 90)
 
+    def test_distinguish_unknown_carry_from_missing_forecast(self):
+        self.assertIn("未计入提前量", arrival_html([plan(carryover_cm=None)], "zh"))
+        self.assertIn("雪量资料不全", arrival_html([plan(fresh_low_cm=None)], "zh"))
+        self.assertNotIn("未计入提前量", arrival_html([plan(carryover_cm=0)], "zh"))
+
     def test_road_cap(self):
         for cm, buffer, arrival in [(10,20,"07:40"), (20,15,"07:30"), (31,0,"07:30")]:
             result = plan(decision="GO_WITH_RISK", carryover_cm=cm, precip_freezing_level_m=600)
