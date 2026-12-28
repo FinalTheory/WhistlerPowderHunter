@@ -91,4 +91,8 @@ def arrival_html(plans: list[dict], lang: str) -> str:
         line = ("，" if zh else ", ").join([target, *notes]) + ("。" if zh else ".")
         rows.append(f"<p><strong>{plan['date']}</strong> {line}</p>")
     heading = "常规顶门 · 建议抵达时间" if zh else "Regular upload · Suggested arrival"
-    return f"<h3>{heading}</h3>" + "".join(rows) if rows else ""
+    hint = ("（在 Google Maps 将出发时间设为午夜，估算畅通时的车程，再从建议抵达时间倒推出发时间。）"
+            if zh else
+            "(Set departure to midnight in Google Maps to estimate the drive in light traffic, "
+            "then subtract that duration from the suggested arrival time.)")
+    return f"<h3>{heading}</h3>" + "".join(rows) + f"<p>{hint}</p>" if rows else ""

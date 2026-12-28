@@ -45,6 +45,14 @@ class ArrivalTests(unittest.TestCase):
         self.assertEqual(regular_arrivals(TODAY, dict.fromkeys(inputs, NO)), [])
         self.assertEqual(arrival_html([], "zh"), "")
 
+    def test_drive_hint_once_per_report(self):
+        plans = regular_arrivals(TODAY, dict.fromkeys(("tomorrow", "day_after_tomorrow"), GO))
+        for lang, midnight in (("zh", "午夜"), ("en", "midnight")):
+            html = arrival_html(plans, lang)
+            self.assertEqual(html.count("Google Maps"), 1)
+            self.assertIn(midnight, html)
+            self.assertEqual(arrival_html([], lang), "")
+
     def test_static_feed(self):
         for schema in (TASK_OUTPUT_SCHEMA, FINAL_REPORT_SCHEMA):
             self.assertIn("arrival_inputs", schema["required"])
@@ -57,5 +65,6 @@ class ArrivalTests(unittest.TestCase):
             report = json.loads((out / "api/forecast.json").read_text())["reports"][0]
             self.assertEqual(report["arrivals"], plans)
             for body in report["summary_text"].values():
+                self.assertIn("Google Maps", body)
                 self.assertIn("2026-12-30", body)
                 self.assertNotIn("2026-12-29", body)
