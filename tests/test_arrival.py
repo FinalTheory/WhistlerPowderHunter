@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from context.archive import archive_json, archive_report, publish_forecast_api
-from context.arrival import arrival_html, regular_arrivals
+from context.arrival import arrival_html, insert_arrival, regular_arrivals
 from context.constant import TIME_ZONE
 from context.pipeline import FINAL_REPORT_SCHEMA, TASK_OUTPUT_SCHEMA
 
@@ -61,6 +61,16 @@ class ArrivalTests(unittest.TestCase):
             self.assertEqual(html.count("Google Maps"), 1)
             self.assertIn(midnight, html)
             self.assertEqual(arrival_html([], lang), "")
+
+    def test_arrival_between_conclusions_and_details(self):
+        intro = "<h2>TL; DR</h2><p>GO</p><p>Visibility risk</p>"
+        details = "<h3>Details</h3><p>Forecast</p>"
+        plans = [plan()]
+        for lang in ("en", "zh"):
+            block = arrival_html(plans, lang)
+            self.assertEqual(insert_arrival(intro + details, plans, lang), intro + block + details)
+            self.assertEqual(insert_arrival(intro, plans, lang), intro + block)
+            self.assertEqual(insert_arrival(intro + details, [], lang), intro + details)
 
     def test_static_feed(self):
         for schema in (TASK_OUTPUT_SCHEMA, FINAL_REPORT_SCHEMA):

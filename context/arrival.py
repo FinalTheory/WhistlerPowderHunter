@@ -1,6 +1,8 @@
 """Whistler local arrival planning. First Tracks needs its own upload policy."""
 from datetime import date, datetime, time, timedelta
 
+from bs4 import BeautifulSoup
+
 from context.util import log
 
 
@@ -93,3 +95,17 @@ def arrival_html(plans: list[dict], lang: str) -> str:
             "(Set departure to midnight in Google Maps to estimate the drive in light traffic, "
             "then subtract that duration from the suggested arrival time.)")
     return f"<h3>{heading}</h3>" + "".join(rows) + f"<p>{hint}</p>" if rows else ""
+
+
+def insert_arrival(summary: str, plans: list[dict], lang: str) -> str:
+    if not plans:
+        return summary
+    soup = BeautifulSoup(summary, "html.parser")
+    headings = ["h2", "h3", "h4"]
+    intro = soup.find(headings)
+    details = intro.find_next(headings) if intro else None
+    block = arrival_html(plans, lang)
+    if not details:
+        return summary + block
+    details.insert_before(BeautifulSoup(block, "html.parser"))
+    return str(soup)

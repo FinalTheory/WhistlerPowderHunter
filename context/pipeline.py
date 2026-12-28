@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from context.archive import archive_json, archive_report, prune_archive, publish_forecast_api
-from context.arrival import ARRIVAL_SCHEMA, arrival_html, regular_arrivals
+from context.arrival import ARRIVAL_SCHEMA, insert_arrival, regular_arrivals
 from context.codex import TOKEN_LIMIT, open_codex
 from context.constant import PROMPT_BASE_DIR, TIME_ZONE
 from context.download import download_all_models
@@ -171,7 +171,7 @@ def run_analysis(args: argparse.Namespace) -> bool:
     if inputs:
         log(f"Arrival inputs: {json.dumps(inputs)}; plans: {json.dumps(plans)}")
     for lang in ("en", "zh"):
-        summary[lang] += arrival_html(plans, lang)
+        summary[lang] = insert_arrival(summary[lang], plans, lang)
     archive_report(args.out, issued, summary, plans)
     embedded = archive_json(args.out / "archive", issued.date())
     render_viewer_html(
