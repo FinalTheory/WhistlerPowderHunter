@@ -67,7 +67,7 @@ Human brains do not consume tokens anyway :)
 
 ### Regular upload arrival planning
 
-For tomorrow and the following day, the existing forecast turn supplies structured weather inputs. Python emits a local arrival target only for GO or GO_WITH_RISK. Use fresh snow by opening (low + 0.75 × range width) plus untracked carry-over from before that accumulation. Below 20 cm allow 60 minutes, from 20 through 30 allow 75, above 30 allow 90. Clear mornings add 15 minutes from 10 cm up. Observed road snow or overnight/approach precipitation with freezing level ≤600 m north of Squamish adds up to 20 minutes within the **90-minute total cap**. Weekdays and wind holds do not reduce demand. This is a heuristic without live traffic data. A note explains how to estimate travel time using a midnight departure in Google Maps.
+The forecast covers two days, but arrival planning uses only tomorrow in Whistler local time. Python emits a local arrival target only for GO or GO_WITH_RISK. Use fresh snow by opening (low + 0.75 × range width) plus untracked carry-over from before that accumulation. Below 20 cm allow 60 minutes, from 20 through 30 allow 75, above 30 allow 90. Clear mornings add 15 minutes from 10 cm up. Observed road snow or overnight/approach precipitation with freezing level ≤600 m north of Squamish adds up to 20 minutes within the **90-minute total cap**. Weekdays and wind holds do not reduce demand. This is a heuristic without live traffic data. A note explains how to estimate travel time using a midnight departure in Google Maps.
 
 The static feed exposes `reports[].arrivals` (empty if no advice). Times follow the [published winter base lift schedule](https://www.whistlerblackcomb.com/explore-the-resort/about-the-resort/hours-of-operation.aspx) in `context/arrival.py`. Update REGULAR_HOURS each season. Outside known dates only relative times are given. First Tracks requires a separate policy.
 
@@ -184,7 +184,7 @@ Whistler Powder Hunter 是一个面向滑雪决策的天气分析项目，目标
 
 ### 常规顶门
 
-明后天仅对 GO 或 GO_WITH_RISK 给出建议。模型提取气象条件，Python 将开门前新增雪量（区间下限 + 区间宽度 × 75%）与此前未被滑过的留存粉雪相加。低于 20 cm 提前 60 分钟，20 至 30 cm 提前 75 分钟，超过 30 cm 提前 90 分钟。达到 10 cm 且早上明显晴朗时增加 15 分钟。若 Squamish 以北 99 号公路已有积雪，或夜间至抵达前有降水且同期零度层 ≤600 米，增加最多 20 分钟。**总计最多提前 90 分钟**。工作日、大风及高山缆车停运风险均不减时。此为经验估计，未接入实时车流。建议下方附有用 Google Maps 午夜车程倒推出发时间的说明。
+天气预报和冲粉判断覆盖两天。仅当惠斯勒当地的明天为 GO 或 GO_WITH_RISK 时，才给出明天的抵达建议。模型提取气象条件，Python 将开门前新增雪量（区间下限 + 区间宽度 × 75%）与此前未被滑过的留存粉雪相加。低于 20 cm 提前 60 分钟，20 至 30 cm 提前 75 分钟，超过 30 cm 提前 90 分钟。达到 10 cm 且早上明显晴朗时增加 15 分钟。若 Squamish 以北 99 号公路已有积雪，或夜间至抵达前有降水且同期零度层 ≤600 米，增加最多 20 分钟。**总计最多提前 90 分钟**。工作日、大风及高山缆车停运风险均不减时。此为经验估计，未接入实时车流。建议下方附有用 Google Maps 午夜车程倒推出发时间的说明。
 
 静态 JSON 的 `reports[].arrivals` 提供当地时间，无建议时为空数组。每季按[官方山脚缆车时间](https://www.whistlerblackcomb.com/explore-the-resort/about-the-resort/hours-of-operation.aspx)更新 `context/arrival.py` 的 REGULAR_HOURS，未知日期仅显示提前量。First Tracks 将另行制定规则。
 

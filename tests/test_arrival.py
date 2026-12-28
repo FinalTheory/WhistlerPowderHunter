@@ -17,7 +17,7 @@ NO = dict(GO, decision="NO_GO")
 
 
 def plan(**changes):
-    return regular_arrivals(TODAY, {"tomorrow": dict(GO, **changes), "day_after_tomorrow": NO})[0]
+    return regular_arrivals(TODAY, {"tomorrow": dict(GO, **changes)})[0]
 
 
 class ArrivalTests(unittest.TestCase):
@@ -38,15 +38,24 @@ class ArrivalTests(unittest.TestCase):
         self.assertEqual(plan(road_snow_observed=True)["minutes_early"], 80)
 
     def test_schedule(self):
-        inputs = {"tomorrow": GO, "day_after_tomorrow": GO}
-        plans = regular_arrivals(date(2027, 2, 11), inputs)
-        self.assertEqual([p["arrival"] for p in plans], ["08:00", "07:30"])
+        inputs = {"tomorrow": GO}
+        for issue_day, target in [(11, "08:00"), (12, "07:30")]:
+            plans = regular_arrivals(date(2027, 2, issue_day), inputs)
+            self.assertEqual([p["arrival"] for p in plans], [target])
         self.assertIsNone(regular_arrivals(date(2027, 5, 16), inputs)[0]["arrival"])
-        self.assertEqual(regular_arrivals(TODAY, dict.fromkeys(inputs, NO)), [])
-        self.assertEqual(arrival_html([], "zh"), "")
+
+    def test_only_tomorrow_controls_arrivals(self):
+        for schema in (TASK_OUTPUT_SCHEMA, FINAL_REPORT_SCHEMA):
+            arrival = schema["properties"]["arrival_inputs"]
+            self.assertEqual(arrival["required"], ["tomorrow"])
+            self.assertEqual(list(arrival["properties"]), ["tomorrow"])
+            self.assertFalse(arrival["additionalProperties"])
+        self.assertEqual(regular_arrivals(TODAY, {"tomorrow": NO, "day_after_tomorrow": GO}), [])
+        plans = regular_arrivals(TODAY, {"tomorrow": GO, "day_after_tomorrow": GO})
+        self.assertEqual([p["date"] for p in plans], ["2026-12-29"])
 
     def test_drive_hint_once_per_report(self):
-        plans = regular_arrivals(TODAY, dict.fromkeys(("tomorrow", "day_after_tomorrow"), GO))
+        plans = regular_arrivals(TODAY, {"tomorrow": GO})
         for lang, midnight in (("zh", "午夜"), ("en", "midnight")):
             html = arrival_html(plans, lang)
             self.assertEqual(html.count("Google Maps"), 1)
@@ -56,7 +65,7 @@ class ArrivalTests(unittest.TestCase):
     def test_static_feed(self):
         for schema in (TASK_OUTPUT_SCHEMA, FINAL_REPORT_SCHEMA):
             self.assertIn("arrival_inputs", schema["required"])
-        plans = regular_arrivals(TODAY, {"tomorrow": NO, "day_after_tomorrow": GO})
+        plans = regular_arrivals(TODAY, {"tomorrow": GO})
         with TemporaryDirectory() as directory:
             out = Path(directory)
             summary = {lang: arrival_html(plans, lang) for lang in ("en", "zh")}
@@ -66,5 +75,5 @@ class ArrivalTests(unittest.TestCase):
             self.assertEqual(report["arrivals"], plans)
             for body in report["summary_text"].values():
                 self.assertIn("Google Maps", body)
-                self.assertIn("2026-12-30", body)
-                self.assertNotIn("2026-12-29", body)
+                self.assertIn("2026-12-29", body)
+                self.assertNotIn("2026-12-30", body)

@@ -18,10 +18,9 @@ DAY_SCHEMA = {
     "type": "object", "properties": FIELDS, "required": list(FIELDS),
     "additionalProperties": False,
 }
-DAYS = ("tomorrow", "day_after_tomorrow")
 ARRIVAL_SCHEMA = {
-    "type": "object", "properties": dict.fromkeys(DAYS, DAY_SCHEMA),
-    "required": list(DAYS), "additionalProperties": False,
+    "type": "object", "properties": {"tomorrow": DAY_SCHEMA},
+    "required": ["tomorrow"], "additionalProperties": False,
 }
 
 # Regular base lifts only, inclusive dates through Blackcomb closing day.
@@ -33,39 +32,37 @@ REGULAR_HOURS = (
 
 
 def regular_arrivals(today: date, inputs: dict) -> list[dict]:
-    plans = []
-    for lead, key in enumerate(DAYS, 1):
-        day = today + timedelta(days=lead)
-        facts = inputs[key]
-        if facts["decision"] not in ("GO", "GO_WITH_RISK"):
-            continue
-        low, high = facts["fresh_low_cm"], facts["fresh_high_cm"]
-        carry = facts["carryover_cm"]
-        incomplete = low is None or high is None or carry is None
-        if low is None or high is None or low > high:
-            incomplete = True
-            fresh = 0
-        else:
-            fresh = low + 0.75 * (high - low)
-        if incomplete:
-            log(f"Arrival {day}: incomplete powder estimate, using known amounts only")
-        powder = fresh + (carry or 0)
-        base = 90 if powder > 30 else 75 if powder >= 20 else 60
-        if facts["sunny_morning"] and powder >= 10:
-            base = min(90, base + 15)
-        level = facts["precip_freezing_level_m"]
-        snow_risk = facts["road_snow_observed"] or (level is not None and level <= 600)
-        lead_minutes = min(90, base + (20 if snow_risk else 0))
-        opening = next((t for start, end, t in REGULAR_HOURS if start <= day <= end), None)
-        arrival = datetime.combine(day, opening) - timedelta(minutes=lead_minutes) if opening else None
-        plans.append({
-            "mode": "regular", "date": day.isoformat(), "decision": facts["decision"],
-            "opening": opening.strftime("%H:%M") if opening else None,
-            "arrival": arrival.strftime("%H:%M") if arrival else None,
-            "minutes_early": lead_minutes, "road_buffer_minutes": lead_minutes - base,
-            "road_snow_risk": snow_risk, "incomplete_snow_estimate": incomplete,
-        })
-    return plans
+    facts = inputs["tomorrow"]
+    if facts["decision"] not in ("GO", "GO_WITH_RISK"):
+        return []
+
+    day = today + timedelta(days=1)
+    low, high = facts["fresh_low_cm"], facts["fresh_high_cm"]
+    carry = facts["carryover_cm"]
+    incomplete = low is None or high is None or carry is None
+    if low is None or high is None or low > high:
+        incomplete = True
+        fresh = 0
+    else:
+        fresh = low + 0.75 * (high - low)
+    if incomplete:
+        log(f"Arrival {day}: incomplete powder estimate, using known amounts only")
+    powder = fresh + (carry or 0)
+    base = 90 if powder > 30 else 75 if powder >= 20 else 60
+    if facts["sunny_morning"] and powder >= 10:
+        base = min(90, base + 15)
+    level = facts["precip_freezing_level_m"]
+    snow_risk = facts["road_snow_observed"] or (level is not None and level <= 600)
+    lead_minutes = min(90, base + (20 if snow_risk else 0))
+    opening = next((t for start, end, t in REGULAR_HOURS if start <= day <= end), None)
+    arrival = datetime.combine(day, opening) - timedelta(minutes=lead_minutes) if opening else None
+    return [{
+        "mode": "regular", "date": day.isoformat(), "decision": facts["decision"],
+        "opening": opening.strftime("%H:%M") if opening else None,
+        "arrival": arrival.strftime("%H:%M") if arrival else None,
+        "minutes_early": lead_minutes, "road_buffer_minutes": lead_minutes - base,
+        "road_snow_risk": snow_risk, "incomplete_snow_estimate": incomplete,
+    }]
 
 
 def arrival_html(plans: list[dict], lang: str) -> str:

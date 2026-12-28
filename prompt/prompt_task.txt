@@ -171,8 +171,7 @@ The response format is strictly defined as:
   "need": ["data/<model>/<run_time>/<product>/<filename>", ...],
   "run_again": true | false,
   "arrival_inputs": {
-    "tomorrow": {"decision": "NO_GO", "fresh_low_cm": null, "fresh_high_cm": null, "carryover_cm": null, "sunny_morning": false, "precip_freezing_level_m": null, "road_snow_observed": false},
-    "day_after_tomorrow": {"decision": "NO_GO", "fresh_low_cm": null, "fresh_high_cm": null, "carryover_cm": null, "sunny_morning": false, "precip_freezing_level_m": null, "road_snow_observed": false}
+    "tomorrow": {"decision": "NO_GO", "fresh_low_cm": null, "fresh_high_cm": null, "carryover_cm": null, "sunny_morning": false, "precip_freezing_level_m": null, "road_snow_observed": false}
   },
   "summary": {
     "en": "analysis result in English...",
@@ -204,7 +203,8 @@ Rules:
    - If any input issue is detected (missing critical context, inconsistent signals, malformed or suspicious data),
      explain the issue in "debug".
 
-5. Refresh arrival_inputs on every analysis and supplemental turn. For each Whistler day:
+5. Refresh arrival_inputs on every analysis and supplemental turn. Use only tomorrow in Whistler local time.
+   Keep both days in the weather report and tactical decisions.
    - Copy the exact DECISION_TASK verdict (GO, GO_WITH_RISK or NO_GO) from the bilingual
      report. If that task was not selected use NO_GO. Leave NO_GO inputs as shown above.
    - For GO or GO_WITH_RISK use the same powder estimates as the report. Provide the
@@ -212,7 +212,7 @@ Rules:
      (equal for a point estimate). Exclude daytime snow after opening. carryover_cm
      is the best estimate of still untracked usable powder already present at the
      previous close on the same terrain. Never count the same snow twice. Use 0 for
-     no snow, null for unknown. Do not assume tomorrow's alpine stays closed.
+     no snow, null for unknown.
    - sunny_morning requires clear evidence of widespread morning sunshine (08:00–12:30).
    - precip_freezing_level_m is the lowest supported freezing level in metres DURING
      precipitation on Hwy 99 north of Squamish overnight through morning approach.
