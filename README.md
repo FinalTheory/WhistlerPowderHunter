@@ -17,7 +17,7 @@ For unstable PNW storm systems, this AI expert system is often more useful than 
 Refer to [An In-Depth Guide to Whistler Weather Forecasts](https://blog.finaltheory.me/en/research/whistler-weather-forecast.html) for more background knowledge.
 
 The product is designed around two decision horizons:
-- Tactical decisions (0-72h): first chair / first tracks timing, alpine wind-closure risk, snowline/phase impact on snow quality.
+- Tactical decisions (0-72h): first chair / first tracks timing, alpine wind-closure risk, visibility on open terrain, snowline/phase impact on snow quality.
 - Strategic planning (5-14d): whether a persistent dry regime is likely to break and when.
 
 ### How Is This Project Different From OpenSnow?
@@ -128,7 +128,7 @@ Whistler Powder Hunter 是一个面向滑雪决策的天气分析项目，目标
 请阅读[惠斯勒天气预报深度指南](https://blog.finaltheory.me/research/whistler-weather-forecast.html)了解更多背景知识。
 
 项目核心关注两类问题：
-- 短期战术决策（0-72h）：是否值得顶门冲粉、是否可能强风关 alpine、雪线/相态是否恶化雪质。
+- 短期战术决策（0-72h）：是否值得顶门冲粉、是否可能强风关 alpine、开阔地形能见度风险、雪线/相态是否恶化雪质。
 - 中期规划决策（5-14d）：在持续少雪窗口下，是否存在明确的天气形势转折信号，是否建议规划一趟欧洲/日本旅行。
 
 ### 这个项目与 Open Snow 有什么区别？

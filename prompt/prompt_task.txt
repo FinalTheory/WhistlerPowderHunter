@@ -25,6 +25,14 @@ Your analysis must adhere to the following rules:
   - Snowline / freezing level trends,
   - Wind impacts and alpine lift operation risk,
   - Timing and distribution of the strongest snowfall.
+- Assess alpine visibility separately from lift access for each target ski window.
+  As a Whistler rule of thumb, flag possible poor visibility in both languages when snow
+  is expected during skiing or alpine cloud has no clear sign of lifting. Emphasize this
+  in the TL; DR during storms or MARGINAL wind risk without clear breaks, especially
+  when lifts may still open. Give the affected hours and explain how low cloud, flat light
+  or blowing snow could make open terrain hard to read. Use only supported causes.
+  Mention credible clearing windows. Uncertain cloud cover alone cannot confirm fog,
+  experts-only restrictions, lift closures or a NO_GO decision.
 - Do NOT provide avalanche safety advice.
   You may note that upside-down snow or wind loading can increase in-bound avalanche risk, but do not offer backcountry travel recommendations.
 - Keep uncertainty explicit.
