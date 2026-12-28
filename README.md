@@ -37,7 +37,7 @@ The backend architecture is scheduler + specialist analysis:
 - Stage 1 (routing): choose tasks from RWDI, Avalanche Canada charts, recent snow and lift history, and station observations.
 - Stage 2 (analysis): add images for the selected tasks to the same thread and produce bilingual conclusions.
 - When the analysis returns `need`, add up to six available charts from the run's inventory that the thread has yet to receive. The model may request up to three supplemental batches. The third batch closes image requests and requires a final bilingual report. Unfulfilled requests and evidence gaps are logged.
-- Observed context such as sensor data, lift history, and snowfall/base history will also be injected to help identify carry-over powder setups.
+- Observed context such as sensor data, lift history, and snowfall/base history will also be injected to help identify carry-over powder setups. Whistler Peak's live snow report adds the issue time, rolling 12h/24h/48h/7d snowfall and base depth. Overlapping totals are kept separate. Daily history remains available if the live feed fails.
 
 Task dimensions:
 - [`PATTERN_TASK`](prompt/PATTERN_TASK.txt)
@@ -154,7 +154,7 @@ Whistler Powder Hunter 是一个面向滑雪决策的天气分析项目，目标
 - 第一层（调度）：根据 RWDI 文本、Avalanche Canada 图像、降雪和缆车历史以及气象站实况选择任务。
 - 第二层（分析）：在同一会话中补充选中任务的图像，输出中英文气象总结与更新频率建议。
 - 如果分析返回 `need`，系统会从本轮图像清单中追加最多六张尚未传入会话的图，每份报告最多补三轮。第三轮必须输出最终双语报告，未满足的请求和证据缺口记入日志。
-- 系统也会注入运营数据，例如传感器读数、缆车运行历史和 snowfall/base history，用来辅助识别 carry-over powder 场景。
+- 系统也会注入运营数据，例如传感器读数、缆车运行历史和 snowfall/base history，用来辅助识别 carry-over powder 场景。另读取 Whistler Peak 实时雪报的发布时间、过去 12/24/48 小时及 7 天降雪量和雪底厚度。重叠时段不累加，实时接口失效时仍使用历史数据。
 
 每天约 10:00 生成报告，按需在 16:30 加跑（温哥华时间）。获取图表清单失败时，程序分别等待 15 秒和 60 秒后重试，只使用本轮选中的可用图表，并记录缺口。整轮失败时分别等待 5 分钟和 15 分钟重试。上午重试耗尽后保留下午的运行机会。`--debug --no-gpt` 只保存调试输入，不发布报告。
 

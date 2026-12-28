@@ -173,6 +173,36 @@ def fetch_lift_history(url: str = "https://whistlerpeak.com/lift-history/read_js
     return out
 
 
+def fetch_live_snow() -> dict:
+    response = requests.get(
+        "https://whistlerpeak.com/snow/block-snow-grid-video.php", headers=DEFAULT_HEADERS, timeout=10,
+    )
+    response.raise_for_status()
+    soup = BeautifulSoup(response.text, "html.parser")
+    grid = soup.select_one(".snow-container")
+    if not grid:
+        raise ValueError("Missing live snow grid")
+    stamp = grid.find_previous("time", datetime=True)
+    if not stamp:
+        raise ValueError("Missing live snow report time")
+    issued = datetime.fromisoformat(stamp["datetime"])
+    if issued.tzinfo is None:
+        raise ValueError("Missing live snow timezone")
+    labels = {"12hr": "12h", "24hr": "24h", "48hr": "48h", "7days": "7d", "base": "base"}
+    readings = {}
+    for label in grid.select("p"):
+        key = labels.get(label.get_text(strip=True).lower())
+        if key:
+            for cell in label.parent.select(".snowAmount"):
+                match = re.fullmatch(r"(\d+(?:\.\d+)?)\s*cm", cell.get_text(strip=True))
+                if match:
+                    readings[key] = float(match[1])
+                    break
+    if not readings.keys() - {"base"}:
+        raise ValueError("No live snowfall measurements in cm")
+    return {"issued_at": issued.astimezone(TIME_ZONE).isoformat(), "cm": readings}
+
+
 def fetch_snow_history(url: str = "https://whistlerpeak.com/snow/history/block-history-grid.php") -> List[str]:
     resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=10)
     resp.raise_for_status()

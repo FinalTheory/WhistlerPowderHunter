@@ -8,6 +8,7 @@ from context.inventory import DataInventory
 from context.util import log
 from context.whistler import (
     fetch_lift_history,
+    fetch_live_snow,
     fetch_operations,
     fetch_rwdi_forecast,
     fetch_sensor_data,
@@ -49,6 +50,12 @@ def build_router_prompt() -> str:
     except (requests.RequestException, ValueError) as exc:
         log(f"Live WBOPS unavailable: {exc}")
         updates = []
+    try:
+        live_snow = fetch_live_snow()
+        log(f"Live snow: {json.dumps(live_snow)}")
+    except (requests.RequestException, ValueError) as exc:
+        log(f"Live snow unavailable, retaining daily history: {exc}")
+        live_snow = None
     history = fetch_lift_history()
     sensors = fetch_sensor_data()
     snow_dates = [day["day"] for day in history if day["snow_report"] != "Unavailable"]
@@ -56,6 +63,7 @@ def build_router_prompt() -> str:
     log(f"Observations: snow dates={snow_dates}, station samples={counts}")
     return (
         INIT_PROMPT_PATH.read_text(encoding="utf-8")
+        .replace("{{LIVE_SNOW}}", json.dumps(live_snow))
         .replace("{{LIFT_HISTORY}}", str(history))
         .replace("{{OPERATIONS}}", json.dumps(updates, ensure_ascii=False))
         .replace("{{SENSOR_DATA}}", str(sensors))

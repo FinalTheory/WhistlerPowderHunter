@@ -90,6 +90,21 @@ Today is a snapshot as of the reference hour. Unavailable snowfall means the dai
 
 {{LIFT_HISTORY}}
 
+LIVE SNOW REPORT (Whistler Blackcomb via Whistler Peak)
+{{LIVE_SNOW}}
+
+Use this observation for routing and subsequent analysis, even when today's daily
+history has not updated. Check issued_at against Whistler local time. Treat stale
+reports as historical only. Missing values are unknown, not zero. The rolling
+12h, 24h, 48h and 7d snowfall totals overlap each other and may overlap daily
+history. Never add overlapping totals. Base is snowpack depth, not fresh snow.
+For tomorrow's carryover_cm, estimate the usable untracked portion by today's
+close using the observation window, lift access, wind redistribution, temperature
+and settlement. Distinguish observed snowfall from estimated preservation and
+from forecast snow after close. Do not count the same hours twice. Cite the
+report time and relevant measured totals when carry-over matters. If no defensible
+estimate is possible, leave carryover_cm null and explain the specific gap in debug.
+
 LIVE WHISTLER OPERATIONS
 Use these WBOPS bulletins in routing and subsequent analysis as current operational evidence.
 Newest first. HH:MM timestamps are Whistler local posting times. Relative ages are approximate. Later updates supersede earlier ones for the same lift.
