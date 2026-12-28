@@ -177,19 +177,21 @@ def fetch_snow_history(url: str = "https://whistlerpeak.com/snow/history/block-h
     resp = requests.get(url, headers=DEFAULT_HEADERS, timeout=10)
     resp.raise_for_status()
     soup = BeautifulSoup(resp.text, "html.parser")
-    dates = soup.select(".day-container > .dayData")
+    dates = soup.select("table.history-daily tbody th[scope=row], .day-container > .dayData")
     if not dates:
         raise RuntimeError("Snow history parse failure: no dated rows")
 
     def measurement(cell):
-        text = cell.get_text(strip=True) if cell else ""
+        if cell and cell.has_attr("data-history-cm"):
+            text = cell["data-history-cm"] + "cm"
+        else:
+            text = cell.get_text(strip=True) if cell else ""
         return text if re.fullmatch(r"\d+(?:\.\d+)?cm", text) else "Unavailable"
 
     history = []
     for day in dates:
-        # The site gives zero and blank snow cells the class 'units'.
-        snow = measurement(day.parent.select_one(":scope > .snowData, :scope > .units"))
-        base = measurement(day.parent.select_one(":scope > .baseData"))
+        snow = measurement(day.parent.select_one(".snowData, .noSnow, :scope > .units"))
+        base = measurement(day.parent.select_one(".baseData"))
         if snow != "Unavailable" or base != "Unavailable":
             history.append(f"{day.get_text(strip=True)}: {snow} new snow, {base} base")
     return history
@@ -197,6 +199,26 @@ def fetch_snow_history(url: str = "https://whistlerpeak.com/snow/history/block-h
 
 def parse_operations(html: str, source: str, now: datetime) -> List[str]:
     soup = BeautifulSoup(html, "html.parser")
+    rows = soup.select(".bulletin-row")
+    if rows:
+        target = now.astimezone(TIME_ZONE).date() if source == "live" else date.fromisoformat(source)
+        messages = []
+        for row in rows:
+            stamp = row.select_one("time[datetime]")
+            body = row.select_one(":scope > div")
+            if not stamp or not body:
+                continue
+            posted = datetime.fromisoformat(stamp["datetime"]).astimezone(TIME_ZONE)
+            if posted.date() != target:
+                continue
+            text = " ".join(body.get_text(" ", strip=True).split())
+            if text and not text.casefold().startswith("parking update:"):
+                messages.append((posted, text))
+        updates = {}
+        for posted, text in sorted(messages, reverse=True):
+            updates.setdefault(text, f"{posted:%H:%M}: {text}")
+        return list(updates.values())[:30]
+
     active = soup.select_one(".filter-btn.active")
     container = soup.select_one("#tweets-container")
     if not container or not active or active.get("data-source") != source:

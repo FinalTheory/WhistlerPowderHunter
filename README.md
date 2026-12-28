@@ -71,6 +71,10 @@ Open **Archive** beside the language toggle to browse by Whistler date. Each dat
 
 Every forecast includes compact current WBOPS messages from Whistler Peak. After the scheduled morning forecast, a separate text-only Codex call compares yesterday's lift history, daily snow and dated bulletins with the last forecast of each of the two preceding days. The dated review appears below the archived Synopsis. Missing reviews with matching forecasts are retried on the next two mornings. Missing observations remain unverified. Daily snowfall and overnight powder estimates can cover different periods.
 
+### Public forecast JSON
+
+[GET /api/forecast.json](https://whistler.finaltheory.me/api/forecast.json) is a static UTF-8 feed with cross-origin read access. It updates after each publication and review. Version 1 includes `timezone` and `reports`, newest first, one edition per Whistler date over 14 days. Each report has an `id`, an ISO 8601 `issued_at`, bilingual `summary_text` and `summary_html` (keys `en`, `zh`), and `reviews` keyed by target date. Each review contains bilingual `observed` and `comparison` fields. Missing dates have no published review yet.
+
 ### Forecast Philosophy
 
 - Read trends, not isolated numbers. In coastal mountains, exact values like snowfall totals or freezing-level snapshots can be misleading if detached from system evolution.
@@ -175,6 +179,10 @@ Whistler Powder Hunter 是一个面向滑雪决策的天气分析项目，目标
 ### 历史预报与复盘
 
 语言切换按钮右侧的“历史预测”按惠斯勒当地日期列出每天最后一版预报，有下午版时优先使用下午版。预报与复盘直接嵌入静态 HTML，保留今天和此前 13 个当地日期，每天只嵌入最后一版。发布成功后自动清理过期预报和复盘文件，气象图单独清理。每次预测都读取精简后的 WBOPS 实时公告。每天上午预报运行后，独立任务结合昨天的缆车记录、每日降雪和运营公告，对比前两天每天最后一版预报。复盘显示在历史报告的 Synopsis 下方，原文保留。遗漏的复盘会在随后两个上午补试。缺乏实况支持的判断标为无法验证。
+
+### 公开预报 JSON
+
+[静态 JSON 接口](https://whistler.finaltheory.me/api/forecast.json) 支持跨域读取，预报和复盘发布后自动更新。最近 14 天每天保留最后一版，按发布时间倒序排列。`reports[0].summary_text.zh` 是最新中文纯文本，`summary_html` 保留表格等排版。`reviews` 以目标日期为键，包含实况 `observed` 和对照结果 `comparison`，均提供 `zh` 和 `en`。尚未复盘的日期不出现在该字段中。
 
 ### 预报方法论
 

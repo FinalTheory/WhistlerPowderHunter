@@ -44,6 +44,20 @@ class ArchiveTests(unittest.TestCase):
             self.assertFalse((root / "review-2026-12-24.json").exists())
             self.assertTrue((root / "review-2026-12-26.json").exists())
 
+    def test_timestamped_bulletins_use_whistler_day_and_latest_duplicate(self):
+        now = datetime(2026, 12, 28, 10, tzinfo=TIME_ZONE)
+        html = "".join(
+            f'<div class="bulletin-row"><h3><time datetime="{stamp}+00:00"></time></h3>'
+            f'<div>Peak <b>{status}</b></div></div>'
+            for stamp, status in [
+                ("2026-12-28T01:00:00", "open"),
+                ("2026-12-28T02:00:00", "open"),
+                ("2026-12-28T16:00:00", "delayed"),
+            ]
+        )
+        self.assertEqual(parse_operations(html, "2026-12-27", now), ["19:00: Peak open"])
+        self.assertEqual(parse_operations(html, "live", now), ["09:00: Peak delayed"])
+
     def test_operations_are_compact_deduplicated_and_date_scoped(self):
         now = datetime(2026, 12, 26, 10, tzinfo=TIME_ZONE)
         html = '<div class="filter-btn active" data-source="live">Filter</div><div id="tweets-container">'
@@ -87,6 +101,13 @@ class ArchiveTests(unittest.TestCase):
                 archive.review_day(out, target)
                 archive.review_day(out, target)
                 self.assertIn("2027-01-01", page.read_text())
+                api = json.loads((out / "api/forecast.json").read_text())
+                self.assertEqual(api["version"], 1)
+                self.assertEqual([report["id"] for report in api["reports"]], list(forecasts))
+                latest = api["reports"][0]
+                self.assertEqual(latest["summary_text"]["en"], "Wind")
+                self.assertEqual(latest["reviews"]["2027-01-01"]["comparison"]["zh"], "符合")
+                self.assertEqual(api["reports"][1]["reviews"], {})
                 feed.assert_called_once_with("2027-01-01")
                 model.assert_awaited_once()
                 self.assertEqual(model.await_args.args[2], forecasts)

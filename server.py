@@ -30,6 +30,16 @@ async def root():
     return FileResponse(target)
 
 
+@app.get("/api/forecast.json")
+async def forecast_api() -> FileResponse:
+    path = BASE_DIR / "api" / "forecast.json"
+    if not path.is_file():
+        raise HTTPException(status_code=404, detail="No forecast published yet")
+    return FileResponse(path, media_type="application/json", headers={
+        "Access-Control-Allow-Origin": "*", "Cache-Control": "no-cache",
+    })
+
+
 @app.get("/health")
 async def health() -> JSONResponse:
     return JSONResponse({"status": "ok"})
