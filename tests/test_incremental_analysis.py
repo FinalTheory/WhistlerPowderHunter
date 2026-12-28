@@ -55,7 +55,7 @@ class IncrementalAnalysisTests(unittest.IsolatedAsyncioTestCase):
 
             self.assertNotIn("need", turns[-1][1]["properties"])
             self.assertFalse(turns[-1][1]["additionalProperties"])
-            self.assertEqual(result, (final["summary"], True))
+            self.assertEqual(result, (final["summary"], True, {}))
             self.assertEqual([schema for _, schema in turns], [
                 pipeline.TASK_SELECTION_SCHEMA, *[pipeline.TASK_OUTPUT_SCHEMA] * 3, pipeline.FINAL_REPORT_SCHEMA,
             ])

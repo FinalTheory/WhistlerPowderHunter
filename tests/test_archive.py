@@ -77,9 +77,9 @@ class ArchiveTests(unittest.TestCase):
             root = out / "archive"
             for day, hour in [(30, 10), (31, 10), (31, 16)]:
                 issued = datetime(2026, 12, day, hour, tzinfo=TIME_ZONE)
-                archive.archive_report(out, issued, {"en": "<p>Wind</p><script>bad()</script>", "zh": "风"})
+                archive.archive_report(out, issued, {"en": "<p>Wind</p><script>bad()</script>", "zh": "风"}, [])
             target = date(2027, 1, 1)
-            archive.archive_report(out, issued, {"en": "Changed", "zh": "改"})
+            archive.archive_report(out, issued, {"en": "Changed", "zh": "改"}, [])
             forecasts = archive.forecasts_for_day(root, target)
             self.assertEqual(forecasts["20261231-160000"]["forecast"], "Wind")
             self.assertEqual([f["lead_days"] for f in forecasts.values()], [1, 2])

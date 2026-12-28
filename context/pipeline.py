@@ -6,6 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 from context.archive import archive_json, archive_report, prune_archive, publish_forecast_api
+from context.arrival import ARRIVAL_SCHEMA, arrival_html, regular_arrivals
 from context.codex import TOKEN_LIMIT, open_codex
 from context.constant import PROMPT_BASE_DIR, TIME_ZONE
 from context.download import download_all_models
@@ -32,6 +33,7 @@ TASK_OUTPUT_SCHEMA = {
     "properties": {
         "need": {"type": "array", "items": {"type": "string"}},
         "run_again": {"type": "boolean"},
+        "arrival_inputs": ARRIVAL_SCHEMA,
         "summary": {
             "type": "object",
             "properties": {"en": {"type": "string"}, "zh": {"type": "string"}},
@@ -40,14 +42,14 @@ TASK_OUTPUT_SCHEMA = {
         },
         "debug": {"type": "string"},
     },
-    "required": ["need", "run_again", "summary", "debug"],
+    "required": ["need", "run_again", "summary", "arrival_inputs", "debug"],
     "additionalProperties": False,
 }
 
 FINAL_REPORT_SCHEMA = {
     **TASK_OUTPUT_SCHEMA,
     "properties": {key: value for key, value in TASK_OUTPUT_SCHEMA["properties"].items() if key != "need"},
-    "required": ["run_again", "summary", "debug"],
+    "required": ["run_again", "summary", "arrival_inputs", "debug"],
 }
 MAX_SUPPLEMENTAL_ROUNDS = 3
 MAX_SUPPLEMENTAL_IMAGES = 6
@@ -73,7 +75,7 @@ def select_supplemental_images(
     return paths
 
 
-async def call_chatgpt_analysis(args: argparse.Namespace, data_root: Path) -> tuple[dict[str, str], bool]:
+async def call_chatgpt_analysis(args: argparse.Namespace, data_root: Path) -> tuple[dict[str, str], bool, dict]:
     evidence = ForecastInput(data_root)
     evidence.append_prompt(build_router_prompt())
     evidence.append(build_router_body(), image_paths=select_init_images(data_root))
@@ -109,7 +111,7 @@ async def call_chatgpt_analysis(args: argparse.Namespace, data_root: Path) -> tu
 
         if codex is None:
             evidence.dump_to(args.out / "debug")
-            return {}, False
+            return {}, False, {}
 
         response = await evidence.send(codex, TASK_OUTPUT_SCHEMA, stage="analysis")
         if response["debug"]:
@@ -143,7 +145,8 @@ async def call_chatgpt_analysis(args: argparse.Namespace, data_root: Path) -> tu
                 log(f"Supplement {round_number} debug: {response['debug']}")
         log(f"Remaining need: {json.dumps(response.get('need', []))}")
         log(f"Used tokens: {codex.token_used}")
-        return response["summary"], response["run_again"]
+        inputs = response["arrival_inputs"] if "DECISION_TASK" in tasks else {}
+        return response["summary"], response["run_again"], inputs
 
 
 def run_analysis(args: argparse.Namespace) -> bool:
@@ -156,7 +159,7 @@ def run_analysis(args: argparse.Namespace) -> bool:
     if not groups:
         raise RuntimeError("No forecast images available to publish")
 
-    summary, run_again = asyncio.run(call_chatgpt_analysis(args, data_root))
+    summary, run_again, inputs = asyncio.run(call_chatgpt_analysis(args, data_root))
     if args.no_gpt:
         log(f"Saved debug inputs to {args.out / 'debug' / 'message.txt'}")
         return False
@@ -164,7 +167,12 @@ def run_analysis(args: argparse.Namespace) -> bool:
         raise RuntimeError("Incomplete bilingual forecast")
     index_path = args.out / "index.html"
     issued = datetime.now(TIME_ZONE)
-    archive_report(args.out, issued, summary)
+    plans = regular_arrivals(issued.date(), inputs) if inputs else []
+    if inputs:
+        log(f"Arrival inputs: {json.dumps(inputs)}; plans: {json.dumps(plans)}")
+    for lang in ("en", "zh"):
+        summary[lang] += arrival_html(plans, lang)
+    archive_report(args.out, issued, summary, plans)
     embedded = archive_json(args.out / "archive", issued.date())
     render_viewer_html(
         groups, summary, issued.strftime("%Y-%m-%d %H:%M (Whistler, UTC%z)"),

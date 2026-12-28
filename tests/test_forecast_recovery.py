@@ -50,7 +50,7 @@ class ForecastRecoveryTests(unittest.TestCase):
             TemporaryDirectory() as directory,
             patch.object(pipeline, "download_all_models"),
             patch.object(pipeline, "build_groups_payload", return_value=[{}]),
-            patch.object(pipeline, "call_chatgpt_analysis", return_value=({}, False)),
+            patch.object(pipeline, "call_chatgpt_analysis", return_value=({}, False, {})),
         ):
             out = Path(directory)
             page = out / "index.html"
