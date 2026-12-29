@@ -100,6 +100,60 @@
     .lang-block { display: none !important; }
     .lang-block.active { display: block !important; }
     .lang-toggle { margin-left: auto; }
+    .arrival-help {
+      display: inline-grid;
+      place-items: center;
+      vertical-align: middle;
+      margin: -5px 0 -5px 2px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      background: transparent;
+      color: var(--accent);
+      border: 0;
+      border-radius: 50%;
+      cursor: pointer;
+    }
+    .arrival-help::before {
+      content: "?";
+      font-size: 14px;
+      font-family: inherit;
+      font-weight: 700;
+      line-height: 19px;
+      width: 19px;
+      border: 1px solid currentColor;
+      border-radius: 50%;
+    }
+    .arrival-help:hover::before, .arrival-help:focus-visible::before {
+      color: var(--bg);
+      background: var(--accent);
+    }
+    #arrival-dialog {
+      width: min(490px, 94vw);
+      max-height: 85dvh;
+      padding: 0 20px 18px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      overscroll-behavior: contain;
+      line-height: 1.65;
+      font-size: 15px;
+    }
+    #arrival-dialog form {
+      position: sticky;
+      top: 0;
+      padding: 16px 0 12px;
+      background: var(--card);
+      border-bottom: 1px solid #334155;
+    }
+    #arrival-dialog h2 { margin: 0; font-size: 18px; }
+    #arrival-dialog h3 { margin: 16px 0 4px; font-size: 15px; color: var(--accent); }
+    #arrival-dialog p { margin: 4px 0; }
+    #arrival-dialog .example { color: #cbd5e1; background: var(--bg); padding: 8px 12px; border-radius: 8px; margin-top: 10px; }
+    html[lang="zh"] #arrival-dialog [lang="en"],
+    html[lang="en"] #arrival-dialog [lang="zh"] { display: none; }
+    #arrival-dialog::backdrop { background: rgb(0 0 0 / 68%); }
     #archive-dialog {
       width: min(380px, 92vw);
       max-height: 75vh;
@@ -388,6 +442,32 @@
       <button class="ghost-btn" aria-label="Close">✕</button>
     </form>
     <div id="archive-list"></div>
+  </dialog>
+  <dialog id="arrival-dialog" aria-labelledby="arrival-title">
+    <form method="dialog" class="synopsis-header">
+      <h2 id="arrival-title"><span lang="zh">顶门指南</span><span lang="en">First-chair tips</span></h2>
+      <button class="ghost-btn" autofocus><span lang="zh">关闭</span><span lang="en">Close</span></button>
+    </form>
+    <div lang="zh">
+      <h3>几点出门？</h3>
+      <p>在 Google Maps 里把目的地设为停车场，出发时间选午夜，用畅通时的车程从建议抵达时间往前推。这个算法假设全程不停，途中吃早餐、加油或接人都要另留时间。</p>
+      <p class="example">比如建议 08:00 抵达，畅通时车程 1 小时 30 分钟，途中还要停 15 分钟，那就 06:15 出发。</p>
+      <h3>到了先去哪儿？</h3>
+      <p>先去缆车口看看。现场允许时，开门前大家常用雪板排队，放好板再去换衣服、吃早餐。各处做法可能不同，听从现场工作人员安排。</p>
+      <h3>至少提前 15 分钟回到雪板旁</h3>
+      <p>如果 09:00 开门，最晚 08:45 就要回来。工作人员可能提前开闸放人往前走，队伍一动就得跟上。</p>
+      <p>真拖到开门才赶到，手里端杯咖啡也许没那么尴尬。可咖啡不是通行证，队伍已经往前走了就从队尾排起，尤其别一群人一起往前挤。</p>
+    </div>
+    <div lang="en">
+      <h3>When should I leave?</h3>
+      <p>Set your destination to the parking lot in Google Maps and choose midnight as your departure time to estimate the drive in light traffic. Subtract that nonstop drive from the suggested arrival time. Allow extra time for breakfast, fuel or pickups.</p>
+      <p class="example">For an 08:00 arrival, a 90-minute drive and a 15-minute stop, leave at 06:15.</p>
+      <h3>Where do I go first?</h3>
+      <p>Check the lift line. Where staff allow it, locals often put their skis or board in line before opening, then change and grab breakfast. Follow the crew’s directions at your lift.</p>
+      <h3>Be back at least 15 minutes before opening</h3>
+      <p>For a 09:00 opening, be back with your gear by 08:45. Staff may open the gates early and the line can start moving before the first ride.</p>
+      <p>If you arrive just as the lift opens, a coffee in hand might make it less awkward. It’s no fast pass, though. If the line has moved on, join the back instead of squeezing past people, especially as a group.</p>
+    </div>
   </dialog>
   <section class="synopsis">
     <a id="latest" href="?" hidden>← Latest forecast</a>
@@ -838,6 +918,33 @@
     const reportDate = id => id.slice(0, 8).replace(/^(....)(..)(..)$/, "$1-$2-$3");
     let chartsInitialized = false;
 
+    const arrivalDialog = document.getElementById("arrival-dialog");
+
+    function addArrivalHelp(block) {
+      const zh = block.dataset.lang === "zh";
+      const title = zh ? "常规顶门 · 建议抵达时间" : "Regular upload · Suggested arrival";
+      const heading = [...block.querySelectorAll("h3")].find(el => el.textContent === title);
+      if (!heading) return;
+      // Keep the original drive hint in the static API and no-script report.
+      for (let row = heading.nextElementSibling; row?.matches("p"); row = row.nextElementSibling) {
+        if (row.textContent.startsWith(zh ? "（在 Google Maps" : "(Set departure to midnight in Google Maps")) {
+          row.hidden = true;
+          break;
+        }
+      }
+      const help = document.createElement("button");
+      help.type = "button";
+      help.className = "arrival-help";
+      help.setAttribute("aria-label", zh ? "查看顶门指南" : "Show first-chair tips");
+      help.setAttribute("aria-haspopup", "dialog");
+      help.setAttribute("aria-controls", arrivalDialog.id);
+      help.addEventListener("click", () => {
+        arrivalDialog.showModal();
+        arrivalDialog.scrollTop = 0;
+      });
+      heading.append(help);
+    }
+
     function openArchive() {
       archiveList.replaceChildren();
       const lang = document.documentElement.lang;
@@ -880,7 +987,10 @@
         return;
       }
       const report = historical ? archive.reports[reportId] : latestSummary;
-      blocks.forEach(block => { block.innerHTML = report[block.dataset.lang]; });
+      blocks.forEach(block => {
+        block.innerHTML = report[block.dataset.lang];
+        addArrivalHelp(block);
+      });
       if (!historical) {
         stamp.textContent = latestStamp;
         if (!chartsInitialized) {
@@ -923,6 +1033,7 @@
       document.getElementById("latest").addEventListener("click", navigate);
       window.addEventListener("popstate", () => {
         archiveDialog.close();
+        arrivalDialog.close();
         showReport();
       });
       const langToggle = document.querySelector(".lang-toggle");
